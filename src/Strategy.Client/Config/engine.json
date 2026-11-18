@@ -1,0 +1,9 @@
+{
+  "title": "Strategy Game",
+  "windowWidth": 1280,
+  "windowHeight": 720,
+  "isFullScreen": false,
+  "isMouseVisible": true,
+  "allowResize": true,
+  "clearColor": "#1B2430"
+}
