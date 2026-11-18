@@ -1,0 +1,7 @@
+{
+  "id": "leather-armor",
+  "name": "Leather Armor",
+  "slot": "Armor",
+  "attackBonus": 0,
+  "defenseBonus": 3
+}

@@ -1,0 +1,27 @@
+{
+  "id": "cavalry",
+  "name": "Cavalry",
+  "maxHealth": 80,
+  "attack": 28,
+  "defense": 4,
+  "movement": 5,
+  "range": 1,
+  "accuracy": 0,
+  "evasion": 0,
+  "critical": 0,
+  "mental": 0,
+  "skills": ["strike", "brace", "aid"],
+  "items": ["lance"],
+  "effects": [
+    {
+      "id": "momentum",
+      "name": "Momentum",
+      "kind": "Passive",
+      "trigger": "None",
+      "magnitude": 1,
+      "durationTurns": 0,
+      "magnitudePerRank": 1,
+      "maxRank": 3
+    }
+  ]
+}

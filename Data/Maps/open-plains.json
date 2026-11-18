@@ -1,0 +1,35 @@
+{
+  "id": "open-plains",
+  "name": "Open Plains",
+  "width": 12,
+  "height": 8,
+  "defaultTerrain": "Plain",
+  "defaultMovementCost": 20,
+  "tiles": [
+    { "x": 2, "y": 2, "terrain": "Forest", "movementCost": 40 },
+    { "x": 3, "y": 2, "terrain": "Forest", "movementCost": 40 },
+    { "x": 4, "y": 2, "terrain": "Forest", "movementCost": 40 },
+    { "x": 2, "y": 3, "terrain": "Forest", "movementCost": 40 },
+    { "x": 3, "y": 3, "terrain": "Forest", "movementCost": 40 },
+    { "x": 8, "y": 1, "terrain": "Mountain", "movementCost": 1 },
+    { "x": 9, "y": 1, "terrain": "Mountain", "movementCost": 1 },
+    { "x": 9, "y": 2, "terrain": "Mountain", "movementCost": 1 },
+    { "x": 9, "y": 4, "terrain": "Hill", "movementCost": 40 },
+    { "x": 0, "y": 7, "terrain": "Water", "movementCost": 20 },
+    { "x": 1, "y": 7, "terrain": "Water", "movementCost": 20 },
+    { "x": 2, "y": 7, "terrain": "Water", "movementCost": 20 },
+    { "x": 3, "y": 7, "terrain": "Water", "movementCost": 20 }
+  ],
+  "buildings": [
+    { "kind": "Base", "owner": 0, "x": 1, "y": 6 },
+    { "kind": "Tower", "owner": 0, "x": 4, "y": 5 },
+    { "kind": "Wall", "owner": 0, "x": 5, "y": 4 },
+    { "kind": "Base", "owner": 1, "x": 11, "y": 4 },
+    { "kind": "Supply", "owner": 1, "x": 10, "y": 5 }
+  ],
+  "deployments": [
+    { "unit": "infantry", "owner": 0, "x": 2, "y": 5 },
+    { "unit": "infantry", "owner": 0, "x": 3, "y": 5 },
+    { "unit": "cavalry", "owner": 1, "x": 9, "y": 4 }
+  ]
+}

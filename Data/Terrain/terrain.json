@@ -1,0 +1,35 @@
+{
+  "terrains": [
+    {
+      "terrain": "Mountain",
+      "movementCost": 1,
+      "passable": false
+    },
+    {
+      "terrain": "Hill",
+      "movementCost": 40,
+      "passable": true,
+      "outgoingDamage": 4
+    },
+    {
+      "terrain": "Forest",
+      "movementCost": 40,
+      "passable": true,
+      "armor": 3
+    },
+    {
+      "terrain": "Plain",
+      "movementCost": 20,
+      "passable": true
+    },
+    {
+      "terrain": "Water",
+      "movementCost": 20,
+      "passable": true,
+      "maxHexDistance": 2,
+      "navalPassiveId": "naval",
+      "statPenaltyPercent": 10,
+      "navalMorale": 2
+    }
+  ]
+}

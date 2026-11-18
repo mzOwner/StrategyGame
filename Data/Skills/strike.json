@@ -1,0 +1,10 @@
+{
+  "id": "strike",
+  "name": "Strike",
+  "target": "SingleEnemy",
+  "power": 0,
+  "range": 1,
+  "cooldownTurns": 0,
+  "kind": "Active",
+  "attackPercent": 140
+}

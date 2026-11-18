@@ -1,0 +1,6 @@
+{
+  "maxPlayers": 2,
+  "maxTurns": 30,
+  "minimumDamage": 0,
+  "enemyAdjacentMovementCost": 20
+}

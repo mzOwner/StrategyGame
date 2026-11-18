@@ -1,0 +1,19 @@
+{
+  "id": "brace",
+  "name": "Brace",
+  "target": "Self",
+  "power": 0,
+  "range": 0,
+  "cooldownTurns": 3,
+  "kind": "Passive",
+  "effect": {
+    "id": "brace",
+    "name": "Brace",
+    "kind": "Mitigation",
+    "trigger": "None",
+    "magnitude": 6,
+    "durationTurns": 2,
+    "magnitudePerRank": 2,
+    "maxRank": 3
+  }
+}

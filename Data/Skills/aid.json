@@ -1,0 +1,9 @@
+{
+  "id": "aid",
+  "name": "Aid",
+  "target": "SingleAlly",
+  "power": 0,
+  "range": 1,
+  "cooldownTurns": 0,
+  "kind": "Passive"
+}

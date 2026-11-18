@@ -1,0 +1,7 @@
+{
+  "id": "lance",
+  "name": "Lance",
+  "slot": "Weapon",
+  "attackBonus": 6,
+  "defenseBonus": 0
+}

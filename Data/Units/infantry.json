@@ -1,0 +1,27 @@
+{
+  "id": "infantry",
+  "name": "Infantry",
+  "maxHealth": 100,
+  "attack": 24,
+  "defense": 8,
+  "movement": 3,
+  "range": 1,
+  "accuracy": 0,
+  "evasion": 0,
+  "critical": 0,
+  "mental": 0,
+  "skills": ["strike", "brace", "aid"],
+  "items": ["short-sword", "leather-armor"],
+  "effects": [
+    {
+      "id": "formation",
+      "name": "Formation",
+      "kind": "Mitigation",
+      "trigger": "None",
+      "magnitude": 4,
+      "durationTurns": 0,
+      "magnitudePerRank": 1,
+      "maxRank": 5
+    }
+  ]
+}

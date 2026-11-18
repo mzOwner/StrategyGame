@@ -1,0 +1,7 @@
+{
+  "id": "short-sword",
+  "name": "Short Sword",
+  "slot": "Weapon",
+  "attackBonus": 6,
+  "defenseBonus": 0
+}
