@@ -1,0 +1,165 @@
+using Strategy.Core.Entities;
+using Strategy.Core.Items;
+using Strategy.Core.Skills;
+using Strategy.Core.Stats;
+
+namespace Strategy.Core.Units;
+
+/// <summary>
+/// A unit on the battlefield. Health changes only through <see cref="ApplyDamage"/> and <see cref="Heal"/>.
+/// </summary>
+public sealed class Unit : Entity
+{
+    private readonly List<Item> _items = [];
+    private readonly List<Skill> _skills = [];
+
+    /// <summary>
+    /// Creates a unit controlled by <paramref name="ownerId"/>.
+    /// </summary>
+    public Unit(EntityId id, string unitTypeId, string name, UnitStats stats, int ownerId)
+        : base(id, name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(unitTypeId);
+        ArgumentNullException.ThrowIfNull(stats);
+        if (ownerId < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(ownerId), ownerId, "Owner id cannot be negative.");
+        }
+
+        if (stats.Mental != 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(stats), stats.Mental, "Unit mental is zero. Mental above zero belongs to a general.");
+        }
+
+        UnitTypeId = unitTypeId;
+        Stats = stats;
+        OwnerId = ownerId;
+    }
+
+    /// <summary>Content id of the unit type, such as "infantry".</summary>
+    public string UnitTypeId { get; }
+
+    /// <summary>Health and base combat attributes.</summary>
+    public UnitStats Stats { get; }
+
+    /// <summary>Zero-based index of the player that controls the unit.</summary>
+    public int OwnerId { get; }
+
+    /// <summary>General appointed before battle initialization. Null adds no general attributes.</summary>
+    public General? General { get; private set; }
+
+    /// <summary>Base stats and maximum HP captured when the unit entered a battle.</summary>
+    internal StatSheet? BattleStats { get; private set; }
+
+    /// <summary>Hex occupied by the unit. Only a match may change this.</summary>
+    public HexCoord Position { get; internal set; }
+
+    /// <summary>Equipped items. Each slot holds at most one item.</summary>
+    public IReadOnlyList<Item> Items => _items;
+
+    /// <summary>Skills known by the unit.</summary>
+    public IReadOnlyList<Skill> Skills => _skills;
+
+    /// <summary>True while health is above zero. Healing does not revive a defeated unit.</summary>
+    public bool IsAlive => Stats.Health > 0;
+
+    /// <summary>
+    /// Appoints the general whose attributes enter this unit's base stats.
+    /// Appointment is rejected once battle initialization has fixed those stats.
+    /// </summary>
+    public void Appoint(General general)
+    {
+        ArgumentNullException.ThrowIfNull(general);
+        if (general.OwnerId != OwnerId)
+        {
+            throw new ArgumentException("A general commands units of the same owner.", nameof(general));
+        }
+
+        if (Stats.HasBattleMaximum)
+        {
+            throw new InvalidOperationException("Base stats are fixed once the battle has started.");
+        }
+
+        General = general;
+    }
+
+    internal void BindBattleStats(StatSheet sheet)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
+        BattleStats = sheet;
+    }
+
+    internal void ClearBattleStats()
+    {
+        BattleStats = null;
+    }
+
+    /// <summary>Sum of attack bonuses from equipped items.</summary>
+    public int AttackBonus => _items.Sum(item => item.AttackBonus);
+
+    /// <summary>Sum of defense bonuses from equipped items.</summary>
+    public int DefenseBonus => _items.Sum(item => item.DefenseBonus);
+
+    /// <summary>
+    /// Equips an item. Item definitions are immutable and may be shared, but one unit cannot fill a slot twice.
+    /// </summary>
+    public void Equip(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (_items.Any(existing => existing.Slot == item.Slot))
+        {
+            throw new InvalidOperationException($"The {item.Slot} slot is already occupied.");
+        }
+
+        _items.Add(item);
+    }
+
+    /// <summary>Teaches a skill. A unit cannot learn the same skill twice.</summary>
+    public void Learn(Skill skill)
+    {
+        ArgumentNullException.ThrowIfNull(skill);
+        if (_skills.Any(existing => existing.Id == skill.Id))
+        {
+            throw new InvalidOperationException($"The unit already knows '{skill.Id}'.");
+        }
+
+        _skills.Add(skill);
+    }
+
+    /// <summary>
+    /// Reduces health by <paramref name="amount"/>. Health does not fall below zero,
+    /// and a defeated unit ignores further damage.
+    /// </summary>
+    public void ApplyDamage(int amount)
+    {
+        if (amount < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), amount, "Damage cannot be negative.");
+        }
+
+        if (amount == 0 || !IsAlive)
+        {
+            return;
+        }
+
+        Stats.SetHealth(Math.Max(0, Stats.Health - amount));
+    }
+
+    /// <summary>
+    /// Restores health up to max health. A defeated unit stays defeated.
+    /// </summary>
+    public void Heal(int amount)
+    {
+        if (amount < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), amount, "Healing cannot be negative.");
+        }
+
+        if (amount == 0 || !IsAlive)
+        {
+            return;
+        }
+
+        Stats.SetHealth(Math.Min(Stats.MaxHealth, Stats.Health + amount));
+    }
+}
