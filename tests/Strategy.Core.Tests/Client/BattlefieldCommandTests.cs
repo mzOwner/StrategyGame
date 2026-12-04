@@ -100,7 +100,7 @@ public class BattlefieldCommandTests
 
         Assert.Equal(BattlefieldVerb.Attack, action.Verb);
         Assert.Equal(supply.Id, action.TargetId);
-        Assert.True(match.TryDestroySupply(actor.Id, supply.Id));
+        Assert.True(match.TryDestroyBuilding(actor.Id, supply.Id));
         Assert.Null(match.FindBuilding(supply.Id));
         Assert.Equal(1, match.GetCombatPreview(actor.Id).Morale);
     }

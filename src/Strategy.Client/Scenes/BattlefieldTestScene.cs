@@ -313,7 +313,7 @@ public sealed class BattlefieldTestScene : IScene
             return _match.TryAttack(attackerId, targetId, out _);
         }
 
-        return _match.TryDestroySupply(attackerId, targetId);
+        return _match.TryDestroyBuilding(attackerId, targetId);
     }
 
     private void RefreshMovementOverlay()
