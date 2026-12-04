@@ -1,0 +1,28 @@
+{
+  "id": "archer",
+  "name": "Archer",
+  "maxHealth": 70,
+  "attack": 22,
+  "defense": 3,
+  "movement": 3,
+  "range": 3,
+  "accuracy": 0,
+  "evasion": 0,
+  "critical": 0,
+  "mental": 0,
+  "skills": ["strike", "brace", "aid"],
+  "items": ["bow"],
+  "effects": [
+    {
+      "id": "volley",
+      "name": "Volley",
+      "kind": "Passive",
+      "trigger": "None",
+      "magnitude": 1,
+      "durationTurns": 999,
+      "activationTrigger": "RoundEnd",
+      "magnitudePerRank": 1,
+      "maxRank": 3
+    }
+  ]
+}

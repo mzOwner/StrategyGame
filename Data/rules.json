@@ -1,6 +1,8 @@
 {
   "maxPlayers": 2,
-  "maxTurns": 30,
+  "maxTurns": 999,
   "minimumDamage": 0,
-  "enemyAdjacentMovementCost": 20
+  "enemyAdjacentMovementCost": 20,
+  "healthRecoveryPercent": 5,
+  "actionWindowSeconds": 30
 }

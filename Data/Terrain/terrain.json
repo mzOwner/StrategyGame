@@ -2,8 +2,8 @@
   "terrains": [
     {
       "terrain": "Mountain",
-      "movementCost": 1,
-      "passable": false
+      "movementCost": 999,
+      "passable": true
     },
     {
       "terrain": "Hill",

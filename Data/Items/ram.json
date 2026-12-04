@@ -1,0 +1,7 @@
+{
+  "id": "ram",
+  "name": "Ram",
+  "slot": "Weapon",
+  "attackBonus": 8,
+  "defenseBonus": 0
+}

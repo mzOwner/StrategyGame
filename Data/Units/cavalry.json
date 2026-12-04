@@ -19,7 +19,8 @@
       "kind": "Passive",
       "trigger": "None",
       "magnitude": 1,
-      "durationTurns": 0,
+      "durationTurns": 999,
+      "activationTrigger": "RoundEnd",
       "magnitudePerRank": 1,
       "maxRank": 3
     }

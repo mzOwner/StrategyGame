@@ -6,12 +6,13 @@ using Strategy.Core.Maps;
 using Strategy.Core.Rules;
 using Strategy.Core.Skills;
 using Strategy.Core.Units;
+using Strategy.Core.Villages;
 
 namespace Strategy.Content;
 
 /// <summary>
-/// Units, items, skills, maps, terrain, and match rules loaded from the Data directory.
-/// Rules, items, skills, units, maps, and terrain each have their own loader.
+/// Units, items, skills, maps, terrain, match rules, and the village loaded from the Data directory.
+/// Rules, items, skills, units, maps, terrain, and the village each have their own loader.
 /// </summary>
 public sealed class ContentCatalog
 {
@@ -27,7 +28,8 @@ public sealed class ContentCatalog
         Dictionary<string, Item> items,
         Dictionary<string, Skill> skills,
         Dictionary<string, MapTypeData> maps,
-        TerrainLibrary terrain)
+        TerrainLibrary terrain,
+        VillageRules village)
     {
         Rules = rules;
         _units = units;
@@ -35,12 +37,16 @@ public sealed class ContentCatalog
         _skills = skills;
         _maps = maps;
         _terrain = terrain;
+        VillageRules = village;
         UnitTypeIds = units.Keys.ToArray();
         MapIds = maps.Keys.ToArray();
     }
 
     /// <summary>Match rules from rules.json.</summary>
     public GameRules Rules { get; }
+
+    /// <summary>Village rules shared by every player's village.</summary>
+    public VillageRules VillageRules { get; }
 
     /// <summary>Unit type ids in file order.</summary>
     public IReadOnlyList<string> UnitTypeIds { get; }
@@ -52,7 +58,7 @@ public sealed class ContentCatalog
     public TerrainLibrary Terrain => _terrain;
 
     /// <summary>
-    /// Loads a data directory. Expected layout: rules.json plus Units, Items, Skills, Maps, and Terrain folders.
+    /// Loads a data directory. Expected layout: rules.json plus Units, Items, Skills, Maps, Terrain, and Village folders.
     /// </summary>
     public static ContentCatalog Load(string dataDirectory)
     {
@@ -79,7 +85,8 @@ public sealed class ContentCatalog
         }
 
         TerrainLibrary terrain = TerrainLoader.Load(dataDirectory);
-        return new ContentCatalog(rules, units, items, skills, maps, terrain);
+        VillageRules village = VillageLoader.Load(dataDirectory, units, items);
+        return new ContentCatalog(rules, units, items, skills, maps, terrain, village);
     }
 
     /// <summary>
@@ -132,6 +139,15 @@ public sealed class ContentCatalog
         return unit;
     }
 
+    /// <summary>
+    /// Opens one player's village on the shared rules.
+    /// Units recruited into it should take their ids from <paramref name="ids"/> so a battle can tell them apart.
+    /// </summary>
+    public Village CreateVillage(int ownerId, string name, EntityIdGenerator ids)
+    {
+        return new Village(ownerId, name, VillageRules, ids, VillageRules.StartingLevel);
+    }
+
     /// <summary>Passive and starting effects declared on the unit type.</summary>
     public IReadOnlyList<EffectDefinition> GetUnitEffects(string unitTypeId)
     {
@@ -154,7 +170,15 @@ public sealed class ContentCatalog
     public GameMap CreateMap(string mapId)
     {
         MapTypeData definition = GetMap(mapId);
-        var tiles = new List<MapTile>(definition.Width * definition.Height);
+        if (definition.Width < 1 || definition.Height < 1
+            || definition.Width > RuleLimits.MaxMapColumns
+            || definition.Height > RuleLimits.MaxMapRows)
+        {
+            throw new InvalidDataException($"Map size is invalid for '{definition.Id}'.");
+        }
+
+        int area = checked(definition.Width * definition.Height);
+        var tiles = new List<MapTile>(area);
         for (int y = 0; y < definition.Height; y++)
         {
             for (int x = 0; x < definition.Width; x++)

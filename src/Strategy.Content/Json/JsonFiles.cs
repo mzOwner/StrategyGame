@@ -20,10 +20,18 @@ internal static class JsonFiles
         return results;
     }
 
+    internal const int MaxBytes = 1_048_576;
+
     internal static T Read<T>(string path)
     {
         try
         {
+            var info = new FileInfo(path);
+            if (info.Length > MaxBytes)
+            {
+                throw new InvalidDataException($"JSON file is too large: '{path}'.");
+            }
+
             string json = File.ReadAllText(path);
             return JsonSerializer.Deserialize<T>(json, JsonDefaults.Options)
                 ?? throw new InvalidDataException($"JSON file was empty: '{path}'.");

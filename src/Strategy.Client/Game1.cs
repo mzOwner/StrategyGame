@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Strategy.Client.Scenes;
+using Strategy.Client.Home;
 using Strategy.Engine.Animation;
 using Strategy.Engine.Configuration;
 using Strategy.Engine.Graphics;
@@ -25,6 +26,7 @@ public class Game1 : Game
     private AnimationManager? _animations;
     private Camera2D? _camera;
     private SceneManager? _scenes;
+    private VillagePresenter? _village;
 
     /// <summary>Creates the game and applies the startup window size.</summary>
     public Game1()
@@ -69,7 +71,8 @@ public class Game1 : Game
         };
 
         _scenes = new SceneManager(context);
-        _scenes.ChangeScene(new BattlefieldTestScene());
+        _village = new VillagePresenter(VillageHome.Open(Path.Combine(AppContext.BaseDirectory, "Data")));
+        _scenes.ChangeScene(new VillageScene(_village));
     }
 
     /// <inheritdoc />
@@ -84,7 +87,15 @@ public class Game1 : Game
         _input.Update();
         if (_input.IsKeyPressed(Keys.Escape))
         {
-            Exit();
+            if (_scenes.ActiveScene is VillageScene || _village is null)
+            {
+                Exit();
+            }
+            else
+            {
+                _scenes.ChangeScene(new VillageScene(_village));
+            }
+
             base.Update(gameTime);
             return;
         }
@@ -96,6 +107,11 @@ public class Game1 : Game
 
         _animations.Update(gameTime);
         _scenes.Update(gameTime);
+        if (_scenes.ActiveScene is VillageScene village && village.CampaignRequested && _village is not null)
+        {
+            _scenes.ChangeScene(new BattlefieldTestScene());
+        }
+
         base.Update(gameTime);
     }
 

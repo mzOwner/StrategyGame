@@ -15,7 +15,8 @@ internal static class JsonDefaults
             PropertyNameCaseInsensitive = true,
             ReadCommentHandling = JsonCommentHandling.Skip,
             AllowTrailingCommas = true,
-            WriteIndented = true
+            WriteIndented = true,
+            MaxDepth = 32
         };
         options.Converters.Add(new JsonStringEnumConverter());
         return options;

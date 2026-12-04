@@ -54,7 +54,7 @@ internal static class SkillLoader
                 grant.Action.Value,
                 grant.Count,
                 grant.SurvivesNormalCompletion,
-                grant.Expiration ?? ActionExpiration.NextOwnerTurnStart,
+                grant.Expiration ?? ActionExpiration.CurrentOwnerTurnEnd,
                 new ActionRestriction { RequiresActiveOwner = grant.RequiresActiveOwner }));
         }
 

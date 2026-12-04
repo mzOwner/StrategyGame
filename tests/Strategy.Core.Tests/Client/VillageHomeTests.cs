@@ -1,0 +1,48 @@
+using Strategy.Client.Home;
+using Strategy.Core.Villages;
+
+namespace Strategy.Core.Tests.Client;
+
+public class VillageHomeTests
+{
+    [Fact]
+    public void Open_StartsThePlayerInTheirVillage()
+    {
+        VillageHome home = VillageHome.Open(Path.Combine(AppContext.BaseDirectory, "Data"));
+
+        Assert.Null(home.LoadError);
+        Assert.NotNull(home.Village);
+        Assert.Equal("Home", home.Village.Name);
+        Assert.Equal(1, home.Village.Level);
+        Assert.Equal(10000, home.Village.GetStock("food"));
+        Assert.Equal(150, home.Village.GetStock("diamond"));
+        Assert.Contains(home.Village.Structures, structure => structure.Id == "headquarters" && structure.Level == 1);
+    }
+
+    [Fact]
+    public void Raise_BuildsTheFarmAndRefusesTheNextStep()
+    {
+        VillageHome home = VillageHome.Open(Path.Combine(AppContext.BaseDirectory, "Data"));
+
+        Assert.Equal("Farm is level 1.", home.Raise("farm"));
+        Assert.Equal(
+            "Raise the headquarters before that building can go higher.",
+            home.Raise("farm"));
+        Assert.Equal(7400, home.Village!.GetStock("food"));
+    }
+
+    [Fact]
+    public void Recruit_NeedsTheBarracks()
+    {
+        VillageHome home = VillageHome.Open(Path.Combine(AppContext.BaseDirectory, "Data"));
+
+        Assert.Equal("The building for that is not standing yet.", home.Recruit("infantry"));
+        Assert.Empty(home.Village!.UnitsAtHome);
+    }
+
+    [Fact]
+    public void Describe_NamesAnAcceptedCommand()
+    {
+        Assert.Equal("Done.", VillageHome.Describe(VillageResult.Ok));
+    }
+}

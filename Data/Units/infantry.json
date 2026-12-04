@@ -19,7 +19,8 @@
       "kind": "Mitigation",
       "trigger": "None",
       "magnitude": 4,
-      "durationTurns": 0,
+      "durationTurns": 999,
+      "activationTrigger": "RoundEnd",
       "magnitudePerRank": 1,
       "maxRank": 5
     }

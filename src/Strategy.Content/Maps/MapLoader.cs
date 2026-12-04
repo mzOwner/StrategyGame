@@ -1,5 +1,6 @@
 using Strategy.Core.Buildings;
 using Strategy.Core.Maps;
+using Strategy.Core.Rules;
 
 namespace Strategy.Content;
 
@@ -21,7 +22,9 @@ internal static class MapLoader
 
     private static MapTypeData ToMap(MapRecord record, string path, IReadOnlyDictionary<string, UnitTypeData> units)
     {
-        if (record.Width < 1 || record.Height < 1)
+        if (record.Width < 1 || record.Height < 1
+            || record.Width > RuleLimits.MaxMapColumns
+            || record.Height > RuleLimits.MaxMapRows)
         {
             throw new InvalidDataException($"Map size is invalid in '{path}'.");
         }
@@ -31,9 +34,9 @@ internal static class MapLoader
             throw new InvalidDataException($"Map default terrain is incomplete in '{path}'.");
         }
 
-        if (record.DefaultMovementCost.Value < 0)
+        if (record.DefaultMovementCost.Value < 0 || record.DefaultMovementCost.Value > RuleLimits.MaxMovementCost)
         {
-            throw new InvalidDataException($"Default movement cost cannot be negative in '{path}'.");
+            throw new InvalidDataException($"Default movement cost must be from 0 through {RuleLimits.MaxMovementCost} in '{path}'.");
         }
 
         var overrides = new Dictionary<HexCoord, MapTile>();
