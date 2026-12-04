@@ -10,12 +10,13 @@ public enum BuildingKind
     Base,
 
     /// <summary>
-    /// A tower. It holds its hex. At the end of its owner's turn it strikes every enemy within a number of hexes equal to its level.
+    /// A tower. No unit can enter its hex.
+    /// At the end of its owner's turn it strikes every enemy within a number of hexes equal to its level.
     /// The shot uses the tower's level as damage and the defender's defense. A unit shot still passes over the tower.
     /// </summary>
     Tower,
 
-    /// <summary>A wall. The owner's units pass through it. An enemy cannot enter it. A shot passes over it.</summary>
+    /// <summary>A wall. No unit can enter its hex. A shot passes over it.</summary>
     Wall,
 
     /// <summary>

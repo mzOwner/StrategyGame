@@ -12,9 +12,6 @@ public enum EffectType
     /// <summary>Modifier that remains queryable while its duration has activations left.</summary>
     Active,
 
-    /// <summary>Deals its magnitude as damage to the resolved targets.</summary>
-    DamageOverTime,
-
     /// <summary>Adds its magnitude to damage block while it is active.</summary>
     Mitigation,
 

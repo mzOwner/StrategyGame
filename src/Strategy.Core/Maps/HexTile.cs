@@ -1,4 +1,5 @@
 using Strategy.Core.Entities;
+using Strategy.Core.Rules;
 
 namespace Strategy.Core.Maps;
 
@@ -8,9 +9,12 @@ public class HexTile
     /// <summary>Creates a hex. Movement cost cannot be negative. Impassable hexes are never entered.</summary>
     public HexTile(HexCoord position, TerrainType terrain, int movementCost, bool passable = true)
     {
-        if (movementCost < 0)
+        if (movementCost < 0 || movementCost > RuleLimits.MaxMovementCost)
         {
-            throw new ArgumentOutOfRangeException(nameof(movementCost), movementCost, "Movement cost cannot be negative.");
+            throw new ArgumentOutOfRangeException(
+                nameof(movementCost),
+                movementCost,
+                $"Movement cost must be from 0 through {RuleLimits.MaxMovementCost}.");
         }
 
         Position = position;

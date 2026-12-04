@@ -36,6 +36,7 @@ public readonly record struct EffectScaling(int MagnitudePerRank, int MaxRank)
         }
 
         int clampedRank = MaxRank > 0 ? Math.Min(rank, MaxRank) : 0;
-        return checked(baseMagnitude + (MagnitudePerRank * clampedRank));
+        long scaled = (long)baseMagnitude + ((long)MagnitudePerRank * clampedRank);
+        return scaled >= int.MaxValue ? int.MaxValue : (int)scaled;
     }
 }

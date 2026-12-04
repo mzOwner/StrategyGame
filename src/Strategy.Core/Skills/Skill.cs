@@ -1,5 +1,6 @@
 using Strategy.Core.Actions;
 using Strategy.Core.Effects;
+using Strategy.Core.Rules;
 using Strategy.Core.Stats;
 
 namespace Strategy.Core.Skills;
@@ -31,19 +32,19 @@ public sealed class Skill
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        if (power < 0)
+        if (power < 0 || power > RuleLimits.MaxSkillPower)
         {
-            throw new ArgumentOutOfRangeException(nameof(power), power, "Power cannot be negative.");
+            throw new ArgumentOutOfRangeException(nameof(power), power, $"Power must be from 0 through {RuleLimits.MaxSkillPower}.");
         }
 
-        if (range < 0)
+        if (range < 0 || range > RuleLimits.MaxRange)
         {
-            throw new ArgumentOutOfRangeException(nameof(range), range, "Range cannot be negative.");
+            throw new ArgumentOutOfRangeException(nameof(range), range, $"Range must be from 0 through {RuleLimits.MaxRange}.");
         }
 
-        if (cooldownTurns < 0)
+        if (cooldownTurns < 0 || cooldownTurns > GameRules.TurnCap)
         {
-            throw new ArgumentOutOfRangeException(nameof(cooldownTurns), cooldownTurns, "Cooldown cannot be negative.");
+            throw new ArgumentOutOfRangeException(nameof(cooldownTurns), cooldownTurns, $"Cooldown must be from 0 through {GameRules.TurnCap}.");
         }
 
         if (!Enum.IsDefined(target))
@@ -56,9 +57,9 @@ public sealed class Skill
             throw new ArgumentOutOfRangeException(nameof(kind), kind, "Skill kind is not defined.");
         }
 
-        if (attackPercent < 0)
+        if (attackPercent < 0 || attackPercent > RuleLimits.MaxAttackPercent)
         {
-            throw new ArgumentOutOfRangeException(nameof(attackPercent), attackPercent, "Attack percent cannot be negative.");
+            throw new ArgumentOutOfRangeException(nameof(attackPercent), attackPercent, $"Attack percent must be from 0 through {RuleLimits.MaxAttackPercent}.");
         }
 
         Id = id;

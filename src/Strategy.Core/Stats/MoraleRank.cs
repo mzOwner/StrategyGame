@@ -45,7 +45,7 @@ public readonly record struct MoraleRank
     /// <summary>True at three steps down. The unit cannot move, attack, or use a skill.</summary>
     public bool IsStunned => Value == Minimum;
 
-    /// <summary>True at two steps up. Debuffs and damage over time do not affect the unit.</summary>
+    /// <summary>True at two steps up. Debuffs do not affect the unit.</summary>
     public bool ResistsDebuffs => Value == Maximum;
 
     /// <summary>

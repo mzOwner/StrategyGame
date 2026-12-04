@@ -15,29 +15,43 @@ namespace Strategy.Core.Sessions;
 public sealed partial class Match
 {
     /// <summary>
-    /// Advances one player phase. Player order stays Start, Action, End, then the next player.
+    /// Advances one side phase. The order stays Start, Action, End, then the next side.
     /// Effects do not run when the match is created, and they do not run while entering Start, Action, or End.
-    /// Leaving End raises player-turn end, then the ending owner's turn end, then round end when the last
-    /// player finishes. After the clock advances, the next turn and round start events are raised.
+    /// Leaving End raises the player-turn end once, then each owner on that side ends, then the round ends
+    /// when the last side finishes. After the clock advances, the next side and round start events are raised.
     /// Each effect decides which of those events it listens for.
     /// </summary>
     public bool TryAdvancePhase()
     {
-        if (_turns.IsComplete)
+        if (IsComplete)
         {
             return false;
         }
 
         bool ending = _turns.Phase == TurnPhase.End;
-        int endingPlayer = _turns.ActivePlayerIndex;
+        int endingSide = ActiveSide;
         int round = _turns.TurnNumber;
         if (ending)
         {
-            Raise(ActivationTrigger.PlayerTurnEnd, endingPlayer);
-            Raise(ActivationTrigger.OwnerTurnEnd, endingPlayer);
-            if (endingPlayer >= Rules.MaxPlayers - 1)
+            int speaker = ActivePlayerIndex;
+            Raise(ActivationTrigger.PlayerTurnEnd, speaker);
+            foreach (int owner in PlayersOn(endingSide))
             {
-                Raise(ActivationTrigger.RoundEnd, endingPlayer);
+                Raise(ActivationTrigger.OwnerTurnEnd, owner);
+                if (_decided)
+                {
+                    return true;
+                }
+            }
+
+            if (endingSide >= _turns.SideCount - 1)
+            {
+                Raise(ActivationTrigger.RoundEnd, speaker);
+            }
+
+            if (_decided)
+            {
+                return true;
             }
         }
 
@@ -46,13 +60,27 @@ public sealed partial class Match
             return false;
         }
 
-        if (ending && !_turns.IsComplete)
+        if (_turns.IsComplete)
         {
-            Raise(ActivationTrigger.PlayerTurnStart, _turns.ActivePlayerIndex);
-            Raise(ActivationTrigger.OwnerTurnStart, _turns.ActivePlayerIndex);
+            Judge();
+        }
+
+        if (ending && !IsComplete)
+        {
+            int speaker = ActivePlayerIndex;
+            Raise(ActivationTrigger.PlayerTurnStart, speaker);
+            foreach (int owner in PlayersOn(ActiveSide))
+            {
+                Raise(ActivationTrigger.OwnerTurnStart, owner);
+                if (_decided)
+                {
+                    return true;
+                }
+            }
+
             if (_turns.TurnNumber != round)
             {
-                Raise(ActivationTrigger.RoundStart, _turns.ActivePlayerIndex);
+                Raise(ActivationTrigger.RoundStart, speaker);
             }
         }
 
@@ -64,6 +92,7 @@ public sealed partial class Match
         if (trigger == ActivationTrigger.OwnerTurnEnd)
         {
             ExpireGrants(playerIndex, ActionExpiration.CurrentOwnerTurnEnd);
+            ConsumeTurnAllowance(playerIndex);
             ClearChargedSkills(playerIndex);
         }
 
@@ -105,6 +134,32 @@ public sealed partial class Match
         }
 
         ReleaseDefeated();
+        if (trigger == ActivationTrigger.OwnerTurnEnd)
+        {
+            Recover(playerIndex);
+        }
+
+        Conclude();
+    }
+
+    /// <summary>
+    /// Restores <see cref="GameRules.HealthRecoveryPercent"/> of maximum health to each living unit of <paramref name="owner"/>.
+    /// A defeated unit stays defeated, and health does not pass the maximum.
+    /// </summary>
+    private void Recover(int owner)
+    {
+        if (Rules.HealthRecoveryPercent <= 0)
+        {
+            return;
+        }
+
+        foreach (Unit unit in _units)
+        {
+            if (unit.OwnerId == owner && unit.IsAlive)
+            {
+                unit.Heal(CombatFormulas.Scale(unit.Stats.MaxHealth, Rules.HealthRecoveryPercent));
+            }
+        }
     }
 
     /// <summary>
@@ -113,15 +168,10 @@ public sealed partial class Match
     /// </summary>
     private void ApplyTrigger(ActivationTrigger trigger, int playerIndex, IReadOnlyList<Unit> units)
     {
-        foreach (EffectActivation activation in _effects.Resolve(trigger, playerIndex, units))
+        foreach (EffectActivation activation in _effects.Resolve(trigger, playerIndex, units, SameSide))
         {
             Unit? target = FindUnit(activation.TargetId);
             if (target is null)
-            {
-                continue;
-            }
-
-            if (activation.Type == EffectType.DamageOverTime && ResistsDebuffs(target))
             {
                 continue;
             }
@@ -163,5 +213,7 @@ public sealed partial class Match
                 BeginRout(unit.OwnerId);
             }
         }
+
+        Conclude();
     }
 }

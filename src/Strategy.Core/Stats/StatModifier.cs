@@ -1,4 +1,5 @@
 using Strategy.Core.Maps;
+using Strategy.Core.Rules;
 
 namespace Strategy.Core.Stats;
 
@@ -14,6 +15,11 @@ public readonly record struct StatModifier
         if (!Enum.IsDefined(stat))
         {
             throw new ArgumentOutOfRangeException(nameof(stat), stat, "Stat is not defined.");
+        }
+
+        if (amount < -RuleLimits.MaxStat || amount > RuleLimits.MaxStat)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), amount, $"Stat amount must be from -{RuleLimits.MaxStat} through {RuleLimits.MaxStat}.");
         }
 
         Stat = stat;

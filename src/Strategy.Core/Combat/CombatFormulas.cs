@@ -1,4 +1,5 @@
 using Strategy.Core.Maps;
+using Strategy.Core.Rules;
 using Strategy.Core.Stats;
 
 namespace Strategy.Core.Combat;
@@ -56,7 +57,8 @@ public static class CombatFormulas
 
         long numerator = (long)value * percent;
         numerator += 50;
-        return (int)(numerator / 100);
+        long scaled = numerator / 100;
+        return scaled >= int.MaxValue ? int.MaxValue : (int)scaled;
     }
 
     /// <summary>
@@ -76,12 +78,18 @@ public static class CombatFormulas
             return stat;
         }
 
-        int denominator = stat + Anchor;
+        long denominator = (long)stat + Anchor;
         long numerator = (long)terrainBonus * Anchor;
         long half = denominator / 2;
         numerator += numerator >= 0 ? half : -half;
-        int contribution = (int)(numerator / denominator);
-        return Math.Max(0, stat + contribution);
+        long contribution = numerator / denominator;
+        long conditioned = (long)stat + contribution;
+        if (conditioned >= int.MaxValue)
+        {
+            return int.MaxValue;
+        }
+
+        return conditioned <= 0 ? 0 : (int)conditioned;
     }
 
     /// <summary>
@@ -112,8 +120,8 @@ public static class CombatFormulas
         TerrainModifier terrain)
     {
         return new CombatProfile(
-            Condition(damage, checked(terrain.OutgoingDamage + terrain.Damage)),
-            Condition(defense, checked(terrain.Armor + terrain.Defense)),
+            Condition(damage, RuleLimits.SaturatingAdd(terrain.OutgoingDamage, terrain.Damage)),
+            Condition(defense, RuleLimits.SaturatingAdd(terrain.Armor, terrain.Defense)),
             Condition(accuracy, terrain.Accuracy),
             Condition(evasion, terrain.Evasion),
             Condition(critical, terrain.Critical));
@@ -137,7 +145,7 @@ public static class CombatFormulas
             return 0;
         }
 
-        return (int)((long)mental * mental / (mental + Anchor));
+        return (int)((long)mental * mental / ((long)mental + Anchor));
     }
 
     /// <summary>
@@ -181,7 +189,7 @@ public static class CombatFormulas
             return damage;
         }
 
-        return (int)((long)damage * damage / (damage + defense));
+        return (int)((long)damage * damage / ((long)damage + defense));
     }
 
     /// <summary>
@@ -216,7 +224,7 @@ public static class CombatFormulas
             return damage;
         }
 
-        return (int)((long)damage * accuracy / (accuracy + evasion));
+        return (int)((long)damage * accuracy / ((long)accuracy + evasion));
     }
 
     /// <summary>
@@ -240,7 +248,7 @@ public static class CombatFormulas
             return 0;
         }
 
-        return (int)((long)damage * critical / (critical + Anchor));
+        return (int)((long)damage * critical / ((long)critical + Anchor));
     }
 
     /// <summary>
@@ -257,7 +265,8 @@ public static class CombatFormulas
 
         int traded = Strike(attacker.Damage, defender.Defense);
         int connected = Connect(traded, attacker.Accuracy, defender.Evasion);
-        int dealt = checked(connected + CriticalBonus(connected, attacker.Critical));
+        int bonus = CriticalBonus(connected, attacker.Critical);
+        int dealt = bonus > int.MaxValue - connected ? int.MaxValue : connected + bonus;
         if (dealt > 0 && dealt < minimumDamage)
         {
             dealt = Math.Min(minimumDamage, attacker.Damage);

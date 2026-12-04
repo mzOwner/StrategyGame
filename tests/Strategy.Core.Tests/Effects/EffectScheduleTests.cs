@@ -10,24 +10,25 @@ public class EffectScheduleTests
     public void DifferentTriggers_DoNotShareAClock()
     {
         var effects = new EffectSystem();
-        Unit owner = Unit(1, ownerId: 0, health: 30);
+        Unit owner = Unit(1, ownerId: 0, health: 40);
+        owner.ApplyDamage(14);
         Unit other = Unit(2, ownerId: 1, health: 30);
-        effects.Apply(owner.Id, Burn(4, duration: 3));
+        effects.Apply(owner.Id, Tick(4, duration: 3));
         effects.Apply(owner.Id, Regen(5, duration: 3));
-        effects.Apply(owner.Id, Listening("spark", EffectType.DamageOverTime, ActivationTrigger.PlayerTurnStart, magnitude: 2, duration: 1));
+        effects.Apply(owner.Id, Listening("spark", EffectType.Regeneration, ActivationTrigger.PlayerTurnStart, magnitude: 2, duration: 1));
 
         Apply(effects, ActivationTrigger.PlayerTurnEnd, player: 0, owner, other);
 
-        Assert.Equal(26, owner.Stats.Health);
+        Assert.Equal(30, owner.Stats.Health);
         Assert.Equal(30, other.Stats.Health);
-        Assert.Equal(2, Remaining(effects, owner.Id, "burn"));
+        Assert.Equal(2, Remaining(effects, owner.Id, "tick"));
         Assert.Equal(3, Remaining(effects, owner.Id, "mend"));
         Assert.Equal(1, Remaining(effects, owner.Id, "spark"));
 
         Apply(effects, ActivationTrigger.RoundEnd, player: 0, owner, other);
         Apply(effects, ActivationTrigger.DamageReceived, player: 0, owner, other);
-        Assert.Equal(26, owner.Stats.Health);
-        Assert.Equal(2, Remaining(effects, owner.Id, "burn"));
+        Assert.Equal(30, owner.Stats.Health);
+        Assert.Equal(2, Remaining(effects, owner.Id, "tick"));
         Assert.Equal(3, Remaining(effects, owner.Id, "mend"));
     }
 
@@ -36,8 +37,9 @@ public class EffectScheduleTests
     {
         var effects = new EffectSystem();
         Unit unit = Unit(1, ownerId: 0, health: 40);
-        effects.Apply(unit.Id, Burn(4, duration: 2, id: "burn-a"));
-        effects.Apply(unit.Id, Burn(6, duration: 2, id: "burn-b"));
+        unit.ApplyDamage(20);
+        effects.Apply(unit.Id, Tick(4, duration: 2, id: "burn-a"));
+        effects.Apply(unit.Id, Tick(6, duration: 2, id: "burn-b"));
 
         Apply(effects, ActivationTrigger.PlayerTurnEnd, player: 0, unit);
 
@@ -47,24 +49,25 @@ public class EffectScheduleTests
     }
 
     [Fact]
-    public void Burn_ExpiresAfterItsOwnActivations()
+    public void PlayerTurnHeal_ExpiresAfterItsOwnActivations()
     {
         var effects = new EffectSystem();
         Unit unit = Unit(1, ownerId: 0, health: 30);
-        effects.Apply(unit.Id, Burn(4, duration: 3));
+        unit.ApplyDamage(20);
+        effects.Apply(unit.Id, Tick(4, duration: 3));
 
         Apply(effects, ActivationTrigger.PlayerTurnEnd, player: 0, unit);
         Apply(effects, ActivationTrigger.PlayerTurnEnd, player: 1, unit);
         Apply(effects, ActivationTrigger.OwnerTurnEnd, player: 0, unit);
-        Assert.Equal(22, unit.Stats.Health);
-        Assert.Equal(1, Remaining(effects, unit.Id, "burn"));
+        Assert.Equal(18, unit.Stats.Health);
+        Assert.Equal(1, Remaining(effects, unit.Id, "tick"));
 
         Apply(effects, ActivationTrigger.PlayerTurnEnd, player: 0, unit);
-        Assert.Equal(18, unit.Stats.Health);
+        Assert.Equal(22, unit.Stats.Health);
         Assert.Empty(effects.GetEffects(unit.Id));
 
         Apply(effects, ActivationTrigger.PlayerTurnEnd, player: 1, unit);
-        Assert.Equal(18, unit.Stats.Health);
+        Assert.Equal(22, unit.Stats.Health);
     }
 
     [Fact]
@@ -94,9 +97,9 @@ public class EffectScheduleTests
     public void ProcessingPriority_ResolvesLowerValuesFirst()
     {
         var effects = new EffectSystem();
-        Unit unit = Unit(1, ownerId: 0, health: 10);
-        unit.ApplyDamage(2);
-        effects.Apply(unit.Id, Payload("late-burn", EffectType.DamageOverTime, 3, priority: 10));
+        Unit unit = Unit(1, ownerId: 0, health: 30);
+        unit.ApplyDamage(22);
+        effects.Apply(unit.Id, Payload("late-burn", EffectType.Regeneration, 3, priority: 10));
         effects.Apply(unit.Id, Payload("early-mend", EffectType.Regeneration, 5, priority: 0));
 
         IReadOnlyList<EffectActivation> activations = effects.Resolve(ActivationTrigger.PlayerTurnEnd, 0, [unit]);
@@ -106,7 +109,7 @@ public class EffectScheduleTests
         }
 
         Assert.Equal(["early-mend", "late-burn"], activations.Select(activation => activation.EffectId).ToArray());
-        Assert.Equal(7, unit.Stats.Health);
+        Assert.Equal(16, unit.Stats.Health);
     }
 
     [Fact]
@@ -114,12 +117,12 @@ public class EffectScheduleTests
     {
         var effects = new EffectSystem();
         var id = new EntityId(4);
-        var stack = Burn(1, duration: 2, id: "stack", stacking: StackingPolicy.Stack);
+        var stack = Tick(1, duration: 2, id: "stack", stacking: StackingPolicy.Stack);
         effects.Apply(id, stack);
         effects.Apply(id, stack);
         Assert.Equal(2, effects.GetEffects(id).Count);
 
-        var refresh = Burn(1, duration: 2, id: "refresh", stacking: StackingPolicy.Refresh);
+        var refresh = Tick(1, duration: 2, id: "refresh", stacking: StackingPolicy.Refresh);
         effects.Apply(id, refresh);
         effects.Resolve(ActivationTrigger.PlayerTurnEnd, 0, [Unit(4, ownerId: 0, health: 20)]);
         Assert.Equal(1, Remaining(effects, id, "refresh"));
@@ -127,14 +130,14 @@ public class EffectScheduleTests
         Assert.Equal(1, effects.GetEffects(id).Count(effect => effect.Definition.Id == "refresh"));
         Assert.Equal(2, Remaining(effects, id, "refresh"));
 
-        var ignore = Burn(9, duration: 4, id: "ignore", stacking: StackingPolicy.Ignore);
+        var ignore = Tick(9, duration: 4, id: "ignore", stacking: StackingPolicy.Ignore);
         effects.Apply(id, ignore);
         effects.Apply(id, ignore);
         Assert.Equal(1, effects.GetEffects(id).Count(effect => effect.Definition.Id == "ignore"));
         Assert.Equal(9, effects.GetEffects(id).Single(effect => effect.Definition.Id == "ignore").Magnitude);
 
-        effects.Apply(id, Burn(3, duration: 1, id: "replace", stacking: StackingPolicy.Replace));
-        effects.Apply(id, Burn(8, duration: 4, id: "replace", stacking: StackingPolicy.Replace));
+        effects.Apply(id, Tick(3, duration: 1, id: "replace", stacking: StackingPolicy.Replace));
+        effects.Apply(id, Tick(8, duration: 4, id: "replace", stacking: StackingPolicy.Replace));
         AppliedEffect replaced = effects.GetEffects(id).Single(effect => effect.Definition.Id == "replace");
         Assert.Equal(8, replaced.Magnitude);
         Assert.Equal(4, replaced.RemainingTurns);
@@ -149,7 +152,7 @@ public class EffectScheduleTests
         var spread = new EffectDefinition(
             "wildfire",
             "Wildfire",
-            EffectType.DamageOverTime,
+            EffectType.Regeneration,
             EffectTrigger.None,
             magnitude: 3,
             durationTurns: 1,
@@ -157,6 +160,8 @@ public class EffectScheduleTests
             activation: ActivationTrigger.PlayerTurnEnd,
             targetScope: TargetScope.AllUnits);
 
+        carrier.ApplyDamage(6);
+        ally.ApplyDamage(6);
         effects.Apply(carrier.Id, spread);
         IReadOnlyList<EffectActivation> activations = effects.Resolve(ActivationTrigger.PlayerTurnEnd, 0, [carrier, ally]);
         foreach (EffectActivation activation in activations)
@@ -190,9 +195,9 @@ public class EffectScheduleTests
         return new Unit(new EntityId(id), "test", "Test", new UnitStats(health, 1, 0, 1, 1), ownerId);
     }
 
-    private static EffectDefinition Burn(int magnitude, int duration, string id = "burn", StackingPolicy stacking = StackingPolicy.Stack)
+    private static EffectDefinition Tick(int magnitude, int duration, string id = "tick", StackingPolicy stacking = StackingPolicy.Stack)
     {
-        return Payload(id, EffectType.DamageOverTime, magnitude, duration, ActivationTrigger.PlayerTurnEnd, stacking);
+        return Payload(id, EffectType.Regeneration, magnitude, duration, ActivationTrigger.PlayerTurnEnd, stacking);
     }
 
     private static EffectDefinition Regen(int magnitude, int duration)

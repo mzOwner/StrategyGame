@@ -151,7 +151,7 @@ public class MoraleTests
     public void ThreeDown_StunsTheUnitUntilTheRankRises()
     {
         Unit stunned = CreateUnit(1, attack: 10, defense: 3);
-        Unit neighbor = CreateUnit(2, attack: 10, defense: 0);
+        Unit neighbor = CreateUnit(2, attack: 10, defense: 0, ownerId: 1);
         var spark = new Skill("spark", "Spark", SkillTarget.Self, power: 0, range: 0, cooldownTurns: 1, effect: null);
         stunned.Learn(spark);
         Match match = Battle();
@@ -181,6 +181,9 @@ public class MoraleTests
 
         AdvancePastPlayerTurnEnd(match);
         Assert.Equal(0, match.GetStatBreakdown(stunned.Id).MoraleScore);
+        Assert.False(match.HasMovementAction(stunned.Id));
+        AdvancePastPlayerTurnEnd(match);
+        Assert.Equal(0, match.ActiveSide);
         Assert.True(match.TryMoveUnit(stunned.Id, HexCoord.FromOddR(0, 1)));
         Assert.Equal(HexCoord.FromOddR(0, 1), stunned.Position);
     }
@@ -194,8 +197,8 @@ public class MoraleTests
         Assert.True(match.TryPlaceUnit(
             guarded,
             HexCoord.FromOddR(0, 0),
-            [MoraleShift("steady", 4), Buff("valor", 6), Debuff("exposed", -5), Burn()]));
-        Assert.True(match.TryPlaceUnit(open, HexCoord.FromOddR(1, 0), [Debuff("exposed", -5), Burn()]));
+            [MoraleShift("steady", 4), Buff("valor", 6), Debuff("exposed", -5)]));
+        Assert.True(match.TryPlaceUnit(open, HexCoord.FromOddR(1, 0), [Debuff("exposed", -5)]));
 
         StatBreakdown before = match.GetStatBreakdown(guarded.Id);
         Assert.Equal(4, before.MoraleScore);
@@ -209,7 +212,7 @@ public class MoraleTests
         AdvancePastPlayerTurnEnd(match);
 
         Assert.Equal(40, guarded.Stats.Health);
-        Assert.Equal(36, open.Stats.Health);
+        Assert.Equal(40, open.Stats.Health);
         Assert.Equal(0, match.GetStatBreakdown(guarded.Id).Debuffs.Damage);
     }
 
@@ -278,18 +281,6 @@ public class MoraleTests
             durationTurns: 0,
             EffectScaling.None,
             statModifier: new StatModifier(stat, amount));
-    }
-
-    private static EffectDefinition Burn()
-    {
-        return new EffectDefinition(
-            "burn",
-            "Burn",
-            EffectType.DamageOverTime,
-            EffectTrigger.None,
-            magnitude: 4,
-            durationTurns: 1,
-            EffectScaling.None);
     }
 
     [Fact]

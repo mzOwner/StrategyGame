@@ -1,4 +1,5 @@
 using Strategy.Core.Entities;
+using Strategy.Core.Rules;
 using Strategy.Core.Units;
 
 namespace Strategy.Core.Effects;
@@ -104,7 +105,7 @@ public sealed class EffectSystem
         {
             if (!effect.IsExpired && effect.Definition.Type == type)
             {
-                total = checked(total + effect.Magnitude);
+                total = RuleLimits.SaturatingAdd(total, effect.Magnitude);
             }
         }
 
@@ -133,7 +134,7 @@ public sealed class EffectSystem
 
             if (effect.Definition.Type == EffectType.Trigger && effect.Definition.Activation == activation)
             {
-                total = checked(total + effect.Magnitude);
+                total = RuleLimits.SaturatingAdd(total, effect.Magnitude);
             }
         }
 
@@ -144,8 +145,13 @@ public sealed class EffectSystem
     /// Activates every effect listening for <paramref name="trigger"/>.
     /// Owner triggers match only units whose owner is <paramref name="playerIndex"/>.
     /// Each matching effect spends one activation after its payload is recorded, then expired effects are removed.
+    /// <paramref name="sameSide"/> decides which units share a side. Null treats the same owner as the same side.
     /// </summary>
-    public IReadOnlyList<EffectActivation> Resolve(ActivationTrigger trigger, int playerIndex, IReadOnlyList<Unit> units)
+    public IReadOnlyList<EffectActivation> Resolve(
+        ActivationTrigger trigger,
+        int playerIndex,
+        IReadOnlyList<Unit> units,
+        Func<int, int, bool>? sameSide = null)
     {
         ArgumentNullException.ThrowIfNull(units);
         if (!Enum.IsDefined(trigger))
@@ -192,7 +198,7 @@ public sealed class EffectSystem
         var activations = new List<EffectActivation>();
         foreach (MatchedEffect match in matched)
         {
-            foreach (Unit target in Targets(match.Carrier, match.Effect.Definition.TargetScope, units))
+            foreach (Unit target in Targets(match.Carrier, match.Effect.Definition.TargetScope, units, sameSide))
             {
                 activations.Add(new EffectActivation(
                     match.Carrier.Id,
@@ -242,7 +248,6 @@ public sealed class EffectSystem
 
     /// <summary>
     /// Resolves player-turn-end effects on one entity and spends only those activations.
-    /// Damage over time still lands on the activation that expires it.
     /// </summary>
     public EffectTick OnTurnEnd(EntityId target)
     {
@@ -266,19 +271,13 @@ public sealed class EffectSystem
             return priority != 0 ? priority : list.IndexOf(left).CompareTo(list.IndexOf(right));
         });
 
-        int damage = 0;
         foreach (AppliedEffect effect in matching)
         {
-            if (effect.Definition.Type == EffectType.DamageOverTime)
-            {
-                damage = checked(damage + effect.Magnitude);
-            }
-
             effect.TickDown();
         }
 
         RemoveExpired(target);
-        return new EffectTick(0, damage);
+        return default;
     }
 
     private static bool Listens(AppliedEffect effect, ActivationTrigger trigger, Unit unit, int playerIndex)
@@ -296,7 +295,11 @@ public sealed class EffectSystem
         return true;
     }
 
-    private static IEnumerable<Unit> Targets(Unit carrier, TargetScope scope, IReadOnlyList<Unit> units)
+    private static IEnumerable<Unit> Targets(
+        Unit carrier,
+        TargetScope scope,
+        IReadOnlyList<Unit> units,
+        Func<int, int, bool>? sameSide)
     {
         switch (scope)
         {
@@ -306,7 +309,7 @@ public sealed class EffectSystem
             case TargetScope.Allies:
                 foreach (Unit unit in units)
                 {
-                    if (unit.OwnerId == carrier.OwnerId)
+                    if (SharesSide(carrier, unit, sameSide))
                     {
                         yield return unit;
                     }
@@ -316,7 +319,7 @@ public sealed class EffectSystem
             case TargetScope.Enemies:
                 foreach (Unit unit in units)
                 {
-                    if (unit.OwnerId != carrier.OwnerId)
+                    if (!SharesSide(carrier, unit, sameSide))
                     {
                         yield return unit;
                     }
@@ -333,6 +336,13 @@ public sealed class EffectSystem
             default:
                 throw new ArgumentOutOfRangeException(nameof(scope), scope, "Target scope is not defined.");
         }
+    }
+
+    private static bool SharesSide(Unit carrier, Unit unit, Func<int, int, bool>? sameSide)
+    {
+        return sameSide is null
+            ? unit.OwnerId == carrier.OwnerId
+            : sameSide(carrier.OwnerId, unit.OwnerId);
     }
 
     private readonly record struct MatchedEffect(AppliedEffect Effect, Unit Carrier, int CarrierOrder, int EffectOrder);

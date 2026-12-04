@@ -17,13 +17,15 @@ public static class TestUnits
         int ownerId = 0,
         int accuracy = 0,
         int evasion = 0,
-        int critical = 0)
+        int critical = 0,
+        int level = 1)
     {
         return new Unit(
             new EntityId(id),
             "test",
             "Test",
             new UnitStats(health, attack, defense, movement, range, accuracy, evasion, critical),
-            ownerId);
+            ownerId,
+            level);
     }
 }

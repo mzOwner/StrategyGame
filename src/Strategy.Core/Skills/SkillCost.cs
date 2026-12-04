@@ -1,3 +1,5 @@
+using Strategy.Core.Rules;
+
 namespace Strategy.Core.Skills;
 
 /// <summary>
@@ -9,20 +11,9 @@ public readonly record struct SkillCost
     /// <summary>Creates a cost. Each part is zero or greater.</summary>
     public SkillCost(int movementActions = 0, int attackActions = 0, int resource = 0)
     {
-        if (movementActions < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(movementActions), movementActions, "Movement cost cannot be negative.");
-        }
-
-        if (attackActions < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(attackActions), attackActions, "Attack cost cannot be negative.");
-        }
-
-        if (resource < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(resource), resource, "Resource cost cannot be negative.");
-        }
+        Require(movementActions, nameof(movementActions), "Movement cost");
+        Require(attackActions, nameof(attackActions), "Attack cost");
+        Require(resource, nameof(resource), "Resource cost");
 
         MovementActions = movementActions;
         AttackActions = attackActions;
@@ -40,4 +31,12 @@ public readonly record struct SkillCost
 
     /// <summary>Resource the caster must have. Zero skips the resource check.</summary>
     public int Resource { get; }
+
+    private static void Require(int value, string name, string label)
+    {
+        if (value < 0 || value > RuleLimits.MaxGrantCharges)
+        {
+            throw new ArgumentOutOfRangeException(name, value, $"{label} must be from 0 through {RuleLimits.MaxGrantCharges}.");
+        }
+    }
 }

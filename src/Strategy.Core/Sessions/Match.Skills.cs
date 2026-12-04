@@ -17,12 +17,13 @@ public sealed partial class Match
     /// <summary>
     /// Uses a skill the caster knows. A stunned caster is rejected. A passive skill is rejected.
     /// An active skill has no cooldown. It requires a full rage gauge and a general who has an active skill.
-    /// The general's active skill resolves on <paramref name="targetId"/> immediately, the rage gauge empties,
-    /// and the unit's active skill stays charged. The next attack spends that charge and deals the skill's attack percent.
-    /// An unused charge is spent
-    /// when the owner's turn ends.
+    /// The general's active skill resolves on <paramref name="targetId"/> immediately and is spent at that moment.
+    /// The rage gauge empties, and the unit's active skill stays charged for a later attack in this window.
+    /// The next attack spends that charge and deals the skill's attack percent.
+    /// A charge still waiting when the owner's side ends its window is spent there. It does not enter the next window.
     /// A targeted skill checks range, cooldown, resource, action cost, and activation limits first.
     /// A targeted skill with power requires a full rage gauge and empties it, then deals or heals its own power.
+    /// Power that defeats an enemy pays the same experience as a strike.
     /// A rejected use changes nothing. An accepted targeted use spends only <see cref="Skill.Cost"/>, starts the cooldown,
     /// attaches the skill effect when it has one, and gives that skill's grants to its recipients.
     /// Spending an attack charge here is a cost, not an attack, so it does not complete normal activation.
@@ -39,7 +40,7 @@ public sealed partial class Match
             return false;
         }
 
-        if (target.OwnerId != caster.OwnerId && !IsVisibleTo(target.Id, caster.OwnerId))
+        if (!SameSide(target.OwnerId, caster.OwnerId) && !IsVisibleTo(target.Id, caster.OwnerId))
         {
             return false;
         }
@@ -130,8 +131,8 @@ public sealed partial class Match
     }
 
     /// <summary>
-    /// Spends a full rage gauge on <paramref name="skill"/>. The general's active skill resolves immediately.
-    /// <paramref name="skill"/> is charged for the caster's next attack and is not resolved here.
+    /// Spends a full rage gauge on <paramref name="skill"/>. The general's active skill resolves and is consumed immediately.
+    /// <paramref name="skill"/> is loaded for the caster's next attack in this window and is not resolved here.
     /// </summary>
     private bool TryActivateActiveSkill(Unit caster, Skill skill, Unit target)
     {
@@ -212,7 +213,7 @@ public sealed partial class Match
         {
             foreach (ActionGrantSpec spec in skill.Grants)
             {
-                AddGrant(recipient.Id, spec, source);
+                AddGrant(recipient.Id, WaitingForThisWindow(spec), source);
             }
 
             if (skill.Effect is not null)
@@ -225,13 +226,17 @@ public sealed partial class Match
                 continue;
             }
 
-            if (recipient.OwnerId == caster.OwnerId)
+            if (SameSide(recipient.OwnerId, caster.OwnerId))
             {
                 recipient.Heal(skill.Power);
             }
             else
             {
                 recipient.ApplyDamage(skill.Power);
+                if (!recipient.IsAlive)
+                {
+                    AwardDefeat(caster, recipient);
+                }
             }
         }
     }
@@ -252,6 +257,20 @@ public sealed partial class Match
                 effects.Add(effect);
             }
         }
+    }
+
+    /// <summary>
+    /// A unit skill's extra action waits in this window only.
+    /// The side's end spends whatever is left, including a charge marked to last longer.
+    /// </summary>
+    private static ActionGrantSpec WaitingForThisWindow(ActionGrantSpec spec)
+    {
+        return new ActionGrantSpec(
+            spec.Action,
+            spec.Count,
+            spec.SurvivesNormalCompletion,
+            ActionExpiration.CurrentOwnerTurnEnd,
+            spec.Restriction);
     }
 
     private void ClearChargedSkills(int playerIndex)
@@ -333,7 +352,7 @@ public sealed partial class Match
             ? unit.General?.Mental ?? 0
             : GetStatBreakdown(unit.Id).Effective.Mental;
         int current = GetRage(unit.Id);
-        _rage[unit.Id] = Math.Min(capacity, checked(current + CombatFormulas.RageFill(mental)));
+        _rage[unit.Id] = Math.Min(capacity, RuleLimits.SaturatingAdd(current, CombatFormulas.RageFill(mental)));
     }
 
     private void ClearCooldowns(EntityId unitId)
@@ -395,9 +414,9 @@ public sealed partial class Match
         return skill.Target switch
         {
             SkillTarget.Self => target.Id == caster.Id,
-            SkillTarget.SingleAlly => target.OwnerId == caster.OwnerId,
-            SkillTarget.SingleEnemy => target.OwnerId != caster.OwnerId,
-            SkillTarget.Area => target.OwnerId == caster.OwnerId,
+            SkillTarget.SingleAlly => SameSide(target.OwnerId, caster.OwnerId),
+            SkillTarget.SingleEnemy => !SameSide(target.OwnerId, caster.OwnerId),
+            SkillTarget.Area => SameSide(target.OwnerId, caster.OwnerId),
             _ => false
         };
     }

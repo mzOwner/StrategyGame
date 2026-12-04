@@ -1,4 +1,5 @@
 using Strategy.Core.Entities;
+using Strategy.Core.Rules;
 using Strategy.Core.Skills;
 
 namespace Strategy.Core.Units;
@@ -10,6 +11,7 @@ namespace Strategy.Core.Units;
 public sealed class General : Entity
 {
     private readonly List<Skill> _skills = [];
+    private readonly Dictionary<string, int> _skillLevels = new(StringComparer.Ordinal);
     /// <summary>
     /// Creates a general. Mental and level must be above zero. Other attributes cannot be negative.
     /// Level is the rage capacity of a unit this general commands.
@@ -22,14 +24,14 @@ public sealed class General : Entity
             throw new ArgumentOutOfRangeException(nameof(ownerId), ownerId, "Owner id cannot be negative.");
         }
 
-        if (mental < 1)
+        if (mental < 1 || mental > RuleLimits.MaxStat)
         {
-            throw new ArgumentOutOfRangeException(nameof(mental), mental, "General mental must be above zero.");
+            throw new ArgumentOutOfRangeException(nameof(mental), mental, $"General mental must be from 1 through {RuleLimits.MaxStat}.");
         }
 
-        if (level < 1)
+        if (level < 1 || level > RuleLimits.MaxLevel)
         {
-            throw new ArgumentOutOfRangeException(nameof(level), level, "General level must be above zero.");
+            throw new ArgumentOutOfRangeException(nameof(level), level, $"General level must be from 1 through {RuleLimits.MaxLevel}.");
         }
 
         attributes.Validate();
@@ -46,7 +48,46 @@ public sealed class General : Entity
     public int Mental { get; }
 
     /// <summary>Rage capacity of a unit this general commands. Higher levels hold more rage.</summary>
-    public int Level { get; }
+    public int Level { get; private set; }
+
+    /// <summary>Experience this general has earned. It also counts toward the user's level.</summary>
+    public int Experience { get; private set; }
+
+    /// <summary>
+    /// Raises the general one level. A village trains its generals this way.
+    /// A general already at <see cref="RuleLimits.MaxLevel"/> cannot rise.
+    /// </summary>
+    public void RaiseLevel()
+    {
+        if (Level >= RuleLimits.MaxLevel)
+        {
+            throw new InvalidOperationException($"General level cannot pass {RuleLimits.MaxLevel}.");
+        }
+
+        Level++;
+    }
+
+    /// <summary>Adds experience this general earned. The amount cannot be negative.</summary>
+    public void AddExperience(int amount)
+    {
+        if (amount < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), amount, "Experience cannot be negative.");
+        }
+
+        Experience = RuleLimits.SaturatingAdd(Experience, amount);
+    }
+
+    /// <summary>Spends experience this general has already earned. The amount cannot pass what they hold.</summary>
+    public void SpendExperience(int amount)
+    {
+        if (amount < 0 || amount > Experience)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), amount, "Experience spend must be from 0 through the experience held.");
+        }
+
+        Experience -= amount;
+    }
 
     /// <summary>Health, damage, defense, accuracy, evasion, movement, and critical added to a unit's base.</summary>
     public GeneralAttributes Attributes { get; }
@@ -81,5 +122,31 @@ public sealed class General : Entity
         }
 
         _skills.Add(skill);
+        _skillLevels[skill.Id] = 1;
+    }
+
+    /// <summary>True when this general has learned <paramref name="skillId"/>.</summary>
+    public bool Knows(string skillId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(skillId);
+        return _skillLevels.ContainsKey(skillId);
+    }
+
+    /// <summary>Level of a known skill. Zero when the general has not learned it.</summary>
+    public int SkillLevelOf(string skillId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(skillId);
+        return _skillLevels.TryGetValue(skillId, out int level) ? level : 0;
+    }
+
+    /// <summary>Raises a known skill by one level. The village decides whether the cap allows it.</summary>
+    public void RaiseSkillLevel(string skillId)
+    {
+        if (!Knows(skillId))
+        {
+            throw new InvalidOperationException($"The general does not know '{skillId}'.");
+        }
+
+        _skillLevels[skillId]++;
     }
 }

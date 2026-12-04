@@ -1,3 +1,5 @@
+using Strategy.Core.Rules;
+
 namespace Strategy.Core.Units;
 
 /// <summary>
@@ -16,20 +18,20 @@ public readonly record struct GeneralAttributes(
     /// <summary>Rejects a negative attribute. Mental is checked by <see cref="General"/>.</summary>
     public void Validate()
     {
-        Require(Health, nameof(Health));
-        Require(Damage, nameof(Damage));
-        Require(Defense, nameof(Defense));
-        Require(Accuracy, nameof(Accuracy));
-        Require(Evasion, nameof(Evasion));
-        Require(Movement, nameof(Movement));
-        Require(Critical, nameof(Critical));
+        Require(Health, RuleLimits.MaxHealth, nameof(Health));
+        Require(Damage, RuleLimits.MaxStat, nameof(Damage));
+        Require(Defense, RuleLimits.MaxStat, nameof(Defense));
+        Require(Accuracy, RuleLimits.MaxStat, nameof(Accuracy));
+        Require(Evasion, RuleLimits.MaxStat, nameof(Evasion));
+        Require(Movement, RuleLimits.MaxStat, nameof(Movement));
+        Require(Critical, RuleLimits.MaxStat, nameof(Critical));
     }
 
-    private static void Require(int value, string name)
+    private static void Require(int value, int max, string name)
     {
-        if (value < 0)
+        if (value < 0 || value > max)
         {
-            throw new ArgumentOutOfRangeException(name, value, "General attributes cannot be negative.");
+            throw new ArgumentOutOfRangeException(name, value, $"General attributes must be from 0 through {max}.");
         }
     }
 }

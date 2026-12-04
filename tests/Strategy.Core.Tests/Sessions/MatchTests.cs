@@ -1,3 +1,4 @@
+using Strategy.Core.Buildings;
 using Strategy.Core.Effects;
 using Strategy.Core.Entities;
 using Strategy.Core.Items;
@@ -113,13 +114,24 @@ public class MatchTests
     }
 
     [Fact]
-    public void EndOfTurn_SkipsInitializationAndTicksBurnOncePerPlayer()
+    public void EndOfTurn_SkipsInitializationAndTicksOncePerPlayer()
     {
         Match match = CreateMatch(players: 2, maxTurns: 4);
-        Unit first = CreateUnit(1, health: 30, ownerId: 0);
-        Unit second = CreateUnit(2, health: 20, ownerId: 1);
-        Assert.True(match.TryPlaceUnit(first, new HexCoord(0, 0), [Burn(4, duration: 3)]));
-        Assert.True(match.TryPlaceUnit(second, new HexCoord(1, 0), [Burn(4, duration: 3)]));
+        Unit first = CreateUnit(1, health: 40, ownerId: 0);
+        Unit second = CreateUnit(2, health: 30, ownerId: 1);
+        first.ApplyDamage(10);
+        second.ApplyDamage(10);
+        var pulse = new EffectDefinition(
+            "pulse",
+            "Pulse",
+            EffectType.Regeneration,
+            EffectTrigger.None,
+            4,
+            3,
+            EffectScaling.None,
+            ActivationTrigger.PlayerTurnEnd);
+        Assert.True(match.TryPlaceUnit(first, new HexCoord(0, 0), [pulse]));
+        Assert.True(match.TryPlaceUnit(second, new HexCoord(1, 0), [pulse]));
         Assert.Equal(30, first.Stats.Health);
         Assert.Equal(20, second.Stats.Health);
 
@@ -132,18 +144,18 @@ public class MatchTests
         Assert.True(match.TryAdvancePhase());
         Assert.Equal(1, match.ActivePlayerIndex);
         Assert.Equal(TurnPhase.Start, match.Phase);
-        Assert.Equal(26, first.Stats.Health);
-        Assert.Equal(16, second.Stats.Health);
+        Assert.Equal(34, first.Stats.Health);
+        Assert.Equal(24, second.Stats.Health);
 
         Assert.True(match.TryAdvancePhase());
         Assert.True(match.TryAdvancePhase());
         Assert.Equal(TurnPhase.End, match.Phase);
-        Assert.Equal(26, first.Stats.Health);
-        Assert.Equal(16, second.Stats.Health);
+        Assert.Equal(34, first.Stats.Health);
+        Assert.Equal(24, second.Stats.Health);
 
         Assert.True(match.TryAdvancePhase());
-        Assert.Equal(22, first.Stats.Health);
-        Assert.Equal(12, second.Stats.Health);
+        Assert.Equal(38, first.Stats.Health);
+        Assert.Equal(28, second.Stats.Health);
     }
 
     [Fact]
@@ -195,42 +207,120 @@ public class MatchTests
     }
 
     [Fact]
-    public void Burn_ExpiresAfterOneTickPerPlayerTurn()
+    public void HealthRecovery_HealsOnlyTheOwnersLivingUnitsWhenItsTurnEnds()
     {
-        Match match = CreateMatch(players: 2, maxTurns: 4);
-        Unit unit = CreateUnit(1, health: 30, ownerId: 1);
-        Assert.True(match.TryPlaceUnit(unit, new HexCoord(0, 0), [Burn(4, duration: 2)]));
+        Match match = new(new GameRules { MaxPlayers = 2, MaxTurns = 6, HealthRecoveryPercent = 5 }, CreateMap(4, 4));
+        Unit first = CreateUnit(1, health: 40, ownerId: 0);
+        Unit heavy = CreateUnit(4, health: 100, ownerId: 0);
+        Unit second = CreateUnit(2, health: 40, ownerId: 1);
+        first.ApplyDamage(16);
+        heavy.ApplyDamage(10);
+        second.ApplyDamage(16);
+        Assert.True(match.TryPlaceUnit(first, new HexCoord(0, 0)));
+        Assert.True(match.TryPlaceUnit(heavy, new HexCoord(0, 1)));
+        Assert.True(match.TryPlaceUnit(second, new HexCoord(1, 0)));
 
         EndCurrentTurn(match);
-        Assert.Equal(26, unit.Stats.Health);
+        Assert.Equal(26, first.Stats.Health);
+        Assert.Equal(95, heavy.Stats.Health);
+        Assert.Equal(24, second.Stats.Health);
 
         EndCurrentTurn(match);
-        Assert.Equal(22, unit.Stats.Health);
+        Assert.Equal(26, first.Stats.Health);
+        Assert.Equal(95, heavy.Stats.Health);
+        Assert.Equal(26, second.Stats.Health);
 
+        first.Heal(13);
         EndCurrentTurn(match);
-        EndCurrentTurn(match);
-        Assert.Equal(22, unit.Stats.Health);
+        Assert.Equal(40, first.Stats.Health);
     }
 
     [Fact]
-    public void EndOfTurn_AppliesBurnBeforeRegeneration()
+    public void WipedSide_EndsTheBattleEvenWhenBasesRemain()
     {
         Match match = CreateMatch();
-        Unit wounded = CreateUnit(1, health: 10, ownerId: 0);
-        Unit dying = CreateUnit(2, health: 20, ownerId: 0);
-        wounded.ApplyDamage(2);
-        dying.ApplyDamage(16);
-        Assert.True(match.TryPlaceUnit(wounded, new HexCoord(0, 0), [Burn(3, duration: 1), Regen(5, duration: 1)]));
-        Assert.True(match.TryPlaceUnit(dying, new HexCoord(1, 0), [Burn(6, duration: 1), Regen(5, duration: 1)]));
+        var home = new Building(new EntityId(10), BuildingKind.Base, 0);
+        var away = new Building(new EntityId(11), BuildingKind.Base, 1);
+        Assert.True(match.TryPlaceBuilding(home, new HexCoord(0, 1)));
+        Assert.True(match.TryPlaceBuilding(away, new HexCoord(3, 1)));
+        Unit attacker = CreateUnit(1, health: 40, attack: 30, defense: 0);
+        Unit ally = CreateUnit(2, health: 40, ownerId: 0);
+        Unit enemy = CreateUnit(3, health: 10, attack: 1, defense: 0, ownerId: 1);
+        Assert.True(match.TryPlaceUnit(attacker, new HexCoord(0, 0)));
+        Assert.True(match.TryPlaceUnit(ally, new HexCoord(1, 1)));
+        Assert.True(match.TryPlaceUnit(enemy, new HexCoord(1, 0)));
 
-        EndCurrentTurn(match);
+        Assert.False(match.IsComplete);
+        Assert.True(match.TryAttack(attacker.Id, enemy.Id, out _));
 
-        Assert.Equal(10, wounded.Stats.Health);
-        Assert.Equal(0, dying.Stats.Health);
-        Assert.False(dying.IsAlive);
-        Assert.Null(match.FindUnit(dying.Id));
-        Assert.Null(match.Map.GetTile(dying.Position).Occupant);
-        Assert.Equal(wounded.Id, match.Map.GetTile(wounded.Position).Occupant);
+        Assert.Null(match.FindUnit(enemy.Id));
+        Assert.NotNull(match.FindUnit(ally.Id));
+        Assert.True(match.IsComplete);
+        Assert.Equal(0, match.Winner);
+        Assert.False(match.TryAdvancePhase());
+    }
+
+    [Fact]
+    public void TurnCap_AwardsTheSideWithGreaterFightingPower()
+    {
+        Match match = CreateMatch(maxTurns: 1);
+        Unit strong = CreateUnit(1, health: 40, attack: 10, defense: 1, ownerId: 0);
+        Unit weak = CreateUnit(2, health: 20, attack: 1, defense: 0, ownerId: 1);
+        Assert.True(match.TryPlaceUnit(strong, new HexCoord(0, 0)));
+        Assert.True(match.TryPlaceUnit(weak, new HexCoord(3, 0)));
+
+        Assert.Equal(55, match.GetFightingPower(0));
+        Assert.Equal(25, match.GetFightingPower(1));
+        Assert.Null(match.Winner);
+
+        for (int step = 0; step < 6; step++)
+        {
+            Assert.True(match.TryAdvancePhase());
+        }
+
+        Assert.True(match.IsComplete);
+        Assert.Equal(0, match.Winner);
+    }
+
+    [Fact]
+    public void FightingPower_CountsItemsAndOwnerLevel()
+    {
+        Match match = CreateMatch(maxTurns: 1);
+        Unit plain = CreateUnit(1, health: 40, attack: 10, defense: 1, ownerId: 0);
+        Unit armed = CreateUnit(2, health: 40, attack: 10, defense: 1, ownerId: 1);
+        armed.Equip(new Item("sword", "Sword", EquipmentSlot.Weapon, attackBonus: 6, defenseBonus: 0));
+        Assert.True(match.TryPlaceUnit(plain, new HexCoord(0, 0)));
+        Assert.True(match.TryPlaceUnit(armed, new HexCoord(3, 0)));
+
+        Assert.Equal(55, match.GetFightingPower(0));
+        Assert.Equal(61, match.GetFightingPower(1));
+
+        match.SetLevel(1, 2);
+        Assert.Equal(122, match.GetFightingPower(1));
+
+        for (int step = 0; step < 6; step++)
+        {
+            Assert.True(match.TryAdvancePhase());
+        }
+
+        Assert.Equal(1, match.Winner);
+    }
+
+    [Fact]
+    public void TurnCap_EqualPowerIsADraw()
+    {
+        Match match = CreateMatch(maxTurns: 1);
+        Assert.True(match.TryPlaceUnit(CreateUnit(1, health: 40, attack: 10, defense: 1, ownerId: 0), new HexCoord(0, 0)));
+        Assert.True(match.TryPlaceUnit(CreateUnit(2, health: 40, attack: 10, defense: 1, ownerId: 1), new HexCoord(3, 0)));
+
+        for (int step = 0; step < 6; step++)
+        {
+            Assert.True(match.TryAdvancePhase());
+        }
+
+        Assert.True(match.IsComplete);
+        Assert.Null(match.Winner);
+        Assert.Equal(match.GetFightingPower(0), match.GetFightingPower(1));
     }
 
     [Fact]
@@ -293,18 +383,6 @@ public class MatchTests
             "Test",
             new UnitStats(health, attack, defense, movement: 3, range: 1),
             ownerId);
-    }
-
-    private static EffectDefinition Burn(int magnitude, int duration)
-    {
-        return new EffectDefinition(
-            "burn",
-            "Burn",
-            EffectType.DamageOverTime,
-            EffectTrigger.None,
-            magnitude,
-            duration,
-            EffectScaling.None);
     }
 
     private static EffectDefinition Regen(int magnitude, int duration = 0)

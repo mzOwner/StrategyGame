@@ -1,3 +1,5 @@
+using Strategy.Core.Rules;
+
 namespace Strategy.Core.Stats;
 
 /// <summary>
@@ -13,17 +15,17 @@ public readonly record struct StatVector(
     int Critical,
     int Mental)
 {
-    /// <summary>Adds two layers without clamping. The sum can be negative.</summary>
+    /// <summary>Adds two layers. A component stops at the int limits. The sum can be negative.</summary>
     public static StatVector operator +(StatVector left, StatVector right)
     {
         return new StatVector(
-            checked(left.Damage + right.Damage),
-            checked(left.Defense + right.Defense),
-            checked(left.Accuracy + right.Accuracy),
-            checked(left.Evasion + right.Evasion),
-            checked(left.Movement + right.Movement),
-            checked(left.Critical + right.Critical),
-            checked(left.Mental + right.Mental));
+            RuleLimits.SaturatingAdd(left.Damage, right.Damage),
+            RuleLimits.SaturatingAdd(left.Defense, right.Defense),
+            RuleLimits.SaturatingAdd(left.Accuracy, right.Accuracy),
+            RuleLimits.SaturatingAdd(left.Evasion, right.Evasion),
+            RuleLimits.SaturatingAdd(left.Movement, right.Movement),
+            RuleLimits.SaturatingAdd(left.Critical, right.Critical),
+            RuleLimits.SaturatingAdd(left.Mental, right.Mental));
     }
 
     /// <summary>Returns this layer with <paramref name="amount"/> added to <paramref name="stat"/>.</summary>
@@ -36,13 +38,13 @@ public readonly record struct StatVector(
 
         return stat switch
         {
-            StatId.Damage => this with { Damage = checked(Damage + amount) },
-            StatId.Defense => this with { Defense = checked(Defense + amount) },
-            StatId.Accuracy => this with { Accuracy = checked(Accuracy + amount) },
-            StatId.Evasion => this with { Evasion = checked(Evasion + amount) },
-            StatId.Movement => this with { Movement = checked(Movement + amount) },
-            StatId.Critical => this with { Critical = checked(Critical + amount) },
-            StatId.Mental => this with { Mental = checked(Mental + amount) },
+            StatId.Damage => this with { Damage = RuleLimits.SaturatingAdd(Damage, amount) },
+            StatId.Defense => this with { Defense = RuleLimits.SaturatingAdd(Defense, amount) },
+            StatId.Accuracy => this with { Accuracy = RuleLimits.SaturatingAdd(Accuracy, amount) },
+            StatId.Evasion => this with { Evasion = RuleLimits.SaturatingAdd(Evasion, amount) },
+            StatId.Movement => this with { Movement = RuleLimits.SaturatingAdd(Movement, amount) },
+            StatId.Critical => this with { Critical = RuleLimits.SaturatingAdd(Critical, amount) },
+            StatId.Mental => this with { Mental = RuleLimits.SaturatingAdd(Mental, amount) },
             _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "That stat is not a dynamic battle modifier.")
         };
     }

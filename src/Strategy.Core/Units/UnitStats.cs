@@ -1,3 +1,5 @@
+using Strategy.Core.Rules;
+
 namespace Strategy.Core.Units;
 
 /// <summary>
@@ -23,19 +25,19 @@ public sealed class UnitStats
         int critical = 0,
         int mental = 0)
     {
-        if (maxHealth < 1)
+        if (maxHealth < 1 || maxHealth > RuleLimits.MaxHealth)
         {
-            throw new ArgumentOutOfRangeException(nameof(maxHealth), maxHealth, "Max health must be at least 1.");
+            throw new ArgumentOutOfRangeException(nameof(maxHealth), maxHealth, $"Max health must be from 1 through {RuleLimits.MaxHealth}.");
         }
 
-        RequireNonNegative(attack, nameof(attack), "Attack cannot be negative.");
-        RequireNonNegative(defense, nameof(defense), "Defense cannot be negative.");
-        RequireNonNegative(movement, nameof(movement), "Movement cannot be negative.");
-        RequireNonNegative(range, nameof(range), "Range cannot be negative.");
-        RequireNonNegative(accuracy, nameof(accuracy), "Accuracy cannot be negative.");
-        RequireNonNegative(evasion, nameof(evasion), "Evasion cannot be negative.");
-        RequireNonNegative(critical, nameof(critical), "Critical cannot be negative.");
-        RequireNonNegative(mental, nameof(mental), "Mental cannot be negative.");
+        RequireStat(attack, nameof(attack), "Attack");
+        RequireStat(defense, nameof(defense), "Defense");
+        RequireStat(movement, nameof(movement), "Movement");
+        RequireStat(range, nameof(range), "Range");
+        RequireStat(accuracy, nameof(accuracy), "Accuracy");
+        RequireStat(evasion, nameof(evasion), "Evasion");
+        RequireStat(critical, nameof(critical), "Critical");
+        RequireStat(mental, nameof(mental), "Mental");
 
         AttributeHealth = maxHealth;
         MaxHealth = maxHealth;
@@ -89,11 +91,11 @@ public sealed class UnitStats
     /// <summary>Mental. Zero on a unit. A value above zero belongs to a general.</summary>
     public int Mental { get; }
 
-    private static void RequireNonNegative(int value, string name, string message)
+    private static void RequireStat(int value, string name, string label)
     {
-        if (value < 0)
+        if (value < 0 || value > RuleLimits.MaxStat)
         {
-            throw new ArgumentOutOfRangeException(name, value, message);
+            throw new ArgumentOutOfRangeException(name, value, $"{label} must be from 0 through {RuleLimits.MaxStat}.");
         }
     }
 

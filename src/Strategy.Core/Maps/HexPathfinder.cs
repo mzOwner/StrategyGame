@@ -4,7 +4,8 @@ namespace Strategy.Core.Maps;
 /// A* across the six neighbors of each hex.
 /// Entering a hex costs that tile's movement cost, or <c>entryCost</c> when a caller supplies one.
 /// The starting hex is free.
-/// Impassable hexes and mountains are never entered. Equal-cost paths keep the one discovered first,
+/// Impassable hexes are never entered. A step that costs more than the remaining movement is not entered.
+/// Equal-cost paths keep the one discovered first,
 /// and neighbors are explored in <see cref="HexDirection"/> order.
 /// The heuristic is hex distance times the cheapest passable step, or zero when a passable step costs nothing.
 /// </summary>
@@ -73,8 +74,7 @@ public static class HexPathfinder
                     continue;
                 }
 
-                int nextCost = priority.G + StepCost(tile, entryCost);
-                if (nextCost > movementPoints)
+                if (!TryAddCost(priority.G, StepCost(tile, entryCost), movementPoints, out int nextCost))
                 {
                     continue;
                 }
@@ -137,8 +137,7 @@ public static class HexPathfinder
                     continue;
                 }
 
-                int nextCost = priority.Cost + StepCost(tile, entryCost);
-                if (nextCost > movementPoints)
+                if (!TryAddCost(priority.Cost, StepCost(tile, entryCost), movementPoints, out int nextCost))
                 {
                     continue;
                 }
@@ -217,12 +216,31 @@ public static class HexPathfinder
 
     private static bool CanEnter(HexTile tile)
     {
-        return tile.Passable && tile.Terrain != TerrainType.Mountain;
+        return tile.Passable;
     }
 
     private static int Estimate(HexCoord hex, HexCoord goal, int step)
     {
-        return step == 0 ? 0 : hex.DistanceTo(goal) * step;
+        if (step == 0)
+        {
+            return 0;
+        }
+
+        long product = (long)hex.DistanceTo(goal) * step;
+        return product >= int.MaxValue ? int.MaxValue : (int)product;
+    }
+
+    private static bool TryAddCost(int current, int step, int movementPoints, out int nextCost)
+    {
+        long sum = (long)current + step;
+        if (sum > movementPoints || sum > int.MaxValue)
+        {
+            nextCost = 0;
+            return false;
+        }
+
+        nextCost = (int)sum;
+        return true;
     }
 
     private static IReadOnlyList<HexCoord> Reconstruct(
@@ -232,9 +250,15 @@ public static class HexPathfinder
     {
         var reversed = new List<HexCoord> { goal };
         HexCoord cursor = goal;
+        int guard = cameFrom.Count + 1;
         while (cursor != start)
         {
-            cursor = cameFrom[cursor];
+            if (--guard < 0 || !cameFrom.TryGetValue(cursor, out HexCoord previous))
+            {
+                throw new InvalidOperationException("The path could not be reconstructed.");
+            }
+
+            cursor = previous;
             reversed.Add(cursor);
         }
 

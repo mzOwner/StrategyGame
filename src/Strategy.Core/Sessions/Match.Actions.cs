@@ -101,9 +101,9 @@ public sealed partial class Match
     public void SetResource(EntityId unitId, int amount)
     {
         RequireUnit(unitId);
-        if (amount < 0)
+        if (amount < 0 || amount > RuleLimits.MaxSkillPower)
         {
-            throw new ArgumentOutOfRangeException(nameof(amount), amount, "Resource cannot be negative.");
+            throw new ArgumentOutOfRangeException(nameof(amount), amount, $"Resource must be from 0 through {RuleLimits.MaxSkillPower}.");
         }
 
         _resource[unitId] = amount;
@@ -111,18 +111,38 @@ public sealed partial class Match
 
     private void GrantNormalAllowance(Unit unit)
     {
+        _grants.RemoveAll(grant => grant.TargetId == unit.Id && grant.Source.Origin == ActionGrantOrigin.NormalAllowance);
         var movement = new ActionGrantSpec(
             UnitActionKind.Movement,
             count: 1,
             survivesNormalCompletion: false,
-            ActionExpiration.NextOwnerTurnStart);
+            ActionExpiration.CurrentOwnerTurnEnd);
         var attack = new ActionGrantSpec(
             UnitActionKind.Attack,
             count: 1,
             survivesNormalCompletion: false,
-            ActionExpiration.NextOwnerTurnStart);
+            ActionExpiration.CurrentOwnerTurnEnd);
         AddGrant(unit.Id, movement, ActionGrantSource.NormalAllowance);
         AddGrant(unit.Id, attack, ActionGrantSource.NormalAllowance);
+    }
+
+    /// <summary>
+    /// Drops the ordinary move and attack that this owner's units did not spend, and the movement points left with them.
+    /// The next window grants a fresh allowance. Nothing unspent is added to it.
+    /// </summary>
+    private void ConsumeTurnAllowance(int owner)
+    {
+        _grants.RemoveAll(grant =>
+            grant.Source.Origin == ActionGrantOrigin.NormalAllowance
+            && FindUnit(grant.TargetId) is Unit unit
+            && unit.OwnerId == owner);
+        foreach (Unit unit in _units)
+        {
+            if (unit.OwnerId == owner)
+            {
+                _movementSpent[unit.Id] = MovementAllowance(unit);
+            }
+        }
     }
 
     private ActionGrant AddGrant(EntityId targetId, ActionGrantSpec spec, ActionGrantSource source)
@@ -188,7 +208,7 @@ public sealed partial class Match
             return true;
         }
 
-        return unit is not null && unit.OwnerId == ActivePlayerIndex;
+        return unit is not null && SideIsActive(unit.OwnerId);
     }
 
     private void Consume(EntityId unitId, UnitActionKind action, int count)

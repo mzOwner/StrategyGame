@@ -16,14 +16,9 @@ public static class UnitEffectProcessor
             throw new ArgumentOutOfRangeException(nameof(magnitude), magnitude, "Magnitude cannot be negative.");
         }
 
-        switch (type)
+        if (type == EffectType.Regeneration)
         {
-            case EffectType.DamageOverTime:
-                unit.ApplyDamage(magnitude);
-                break;
-            case EffectType.Regeneration:
-                unit.Heal(magnitude);
-                break;
+            unit.Heal(magnitude);
         }
     }
 

@@ -74,15 +74,8 @@ public class LeadRoutTests
         Assert.Equal(-1, match.GetCombatPreview(enemy.Id).Morale);
         Assert.Equal(-1, match.GetCombatPreview(reserve.Id).Morale);
         Assert.Equal(-1, match.GetCombatPreview(third.Id).Morale);
-
-        TestMatches.Advance(match, 9);
-        Assert.Equal(-1, match.GetCombatPreview(enemy.Id).Morale);
-        Assert.Equal(-1, match.GetCombatPreview(third.Id).Morale);
-
-        TestMatches.Advance(match, 9);
-        Assert.Equal(0, match.GetCombatPreview(enemy.Id).Morale);
-        Assert.Equal(0, match.GetCombatPreview(reserve.Id).Morale);
-        Assert.Equal(0, match.GetCombatPreview(third.Id).Morale);
+        Assert.True(match.IsComplete);
+        Assert.False(match.TryAdvancePhase());
     }
 
     [Fact]

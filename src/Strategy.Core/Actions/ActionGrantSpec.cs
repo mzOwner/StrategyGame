@@ -1,3 +1,5 @@
+using Strategy.Core.Rules;
+
 namespace Strategy.Core.Actions;
 
 /// <summary>
@@ -19,9 +21,9 @@ public sealed class ActionGrantSpec
             throw new ArgumentOutOfRangeException(nameof(action), action, "Action type is not defined.");
         }
 
-        if (count < 1)
+        if (count < 1 || count > RuleLimits.MaxGrantCharges)
         {
-            throw new ArgumentOutOfRangeException(nameof(count), count, "A grant needs at least one action.");
+            throw new ArgumentOutOfRangeException(nameof(count), count, $"A grant needs from 1 through {RuleLimits.MaxGrantCharges} actions.");
         }
 
         if (!Enum.IsDefined(expiration))

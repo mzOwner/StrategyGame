@@ -1,3 +1,5 @@
+using Strategy.Core.Rules;
+
 namespace Strategy.Core.Items;
 
 /// <summary>
@@ -21,14 +23,14 @@ public sealed class Item
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        RequireNonNegative(attackBonus, nameof(attackBonus));
-        RequireNonNegative(defenseBonus, nameof(defenseBonus));
-        RequireNonNegative(healthBonus, nameof(healthBonus));
-        RequireNonNegative(accuracyBonus, nameof(accuracyBonus));
-        RequireNonNegative(evasionBonus, nameof(evasionBonus));
-        RequireNonNegative(movementBonus, nameof(movementBonus));
-        RequireNonNegative(criticalBonus, nameof(criticalBonus));
-        RequireNonNegative(mentalBonus, nameof(mentalBonus));
+        RequireBonus(attackBonus, RuleLimits.MaxStat, nameof(attackBonus));
+        RequireBonus(defenseBonus, RuleLimits.MaxStat, nameof(defenseBonus));
+        RequireBonus(healthBonus, RuleLimits.MaxHealth, nameof(healthBonus));
+        RequireBonus(accuracyBonus, RuleLimits.MaxStat, nameof(accuracyBonus));
+        RequireBonus(evasionBonus, RuleLimits.MaxStat, nameof(evasionBonus));
+        RequireBonus(movementBonus, RuleLimits.MaxStat, nameof(movementBonus));
+        RequireBonus(criticalBonus, RuleLimits.MaxStat, nameof(criticalBonus));
+        RequireBonus(mentalBonus, RuleLimits.MaxStat, nameof(mentalBonus));
 
         Id = id;
         Name = name;
@@ -76,11 +78,11 @@ public sealed class Item
     /// <summary>Added to battle mental. The unit's own mental attribute is not used.</summary>
     public int MentalBonus { get; }
 
-    private static void RequireNonNegative(int value, string name)
+    private static void RequireBonus(int value, int max, string name)
     {
-        if (value < 0)
+        if (value < 0 || value > max)
         {
-            throw new ArgumentOutOfRangeException(name, value, "Item bonus cannot be negative.");
+            throw new ArgumentOutOfRangeException(name, value, $"Item bonus must be from 0 through {max}.");
         }
     }
 }

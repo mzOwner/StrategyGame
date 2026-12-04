@@ -9,6 +9,6 @@ public readonly record struct ActionRestriction
     /// <summary>No extra limit. The charge follows activation and expiration only.</summary>
     public static ActionRestriction None => default;
 
-    /// <summary>True when the charge can be spent only while the target's owner is the active player.</summary>
+    /// <summary>True when the charge can be spent only while the target's side is the active side.</summary>
     public bool RequiresActiveOwner { get; init; }
 }

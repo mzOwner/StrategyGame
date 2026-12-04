@@ -12,28 +12,33 @@ namespace Strategy.Core.Tests.Maps;
 public class TerrainRulesTests
 {
     [Fact]
-    public void Mountain_RejectsEntryEvenWhenTheTileIsMarkedOpen()
+    public void Mountain_CostsMoreMovementThanAUnitCanSpend()
     {
-        GameMap map = Row(TerrainType.Plain, TerrainType.Mountain, TerrainType.Plain);
-        Match match = Battle(map);
         HexCoord start = HexCoord.FromOddR(0, 0);
         HexCoord mountain = HexCoord.FromOddR(1, 0);
         HexCoord beyond = HexCoord.FromOddR(2, 0);
-        Unit unit = CreateUnit(1, attack: 5, defense: 1);
+        var map = new GameMap(
+            "row",
+            "Row",
+            3,
+            1,
+            [
+                new MapTile(start, TerrainType.Plain, 1, passable: true),
+                new MapTile(mountain, TerrainType.Mountain, GameRules.TurnCap, passable: true),
+                new MapTile(beyond, TerrainType.Plain, 1, passable: true)
+            ]);
+        Match match = Battle(map);
+        Unit unit = CreateUnit(1, attack: 5, defense: 1, movement: 5);
 
         Assert.True(map.GetTile(mountain).Passable);
-        Assert.False(match.TryPlaceUnit(unit, mountain));
-        Assert.Empty(match.Units);
-        Assert.Null(map.GetTile(mountain).Occupant);
+        Assert.Equal(GameRules.TurnCap, map.GetTile(mountain).MovementCost);
         Assert.True(match.TryPlaceUnit(unit, start));
-        Assert.False(HexPathfinder.TryFindPath(map, start, beyond, movementPoints: 10, _ => false, out _));
-        Assert.False(HexPathfinder.TryFindPath(map, start, mountain, movementPoints: 10, _ => false, out _));
+        Assert.False(HexPathfinder.TryFindPath(map, start, mountain, movementPoints: 998, _ => false, out _));
+        Assert.False(HexPathfinder.TryFindPath(map, start, beyond, movementPoints: 998, _ => false, out _));
+        Assert.True(HexPathfinder.TryFindPath(map, start, mountain, movementPoints: GameRules.TurnCap, _ => false, out _));
         Assert.DoesNotContain(mountain, match.GetReachableTiles(unit.Id));
-        Assert.DoesNotContain(beyond, match.GetReachableTiles(unit.Id));
         Assert.False(match.TryMoveUnit(unit.Id, mountain));
-        Assert.False(match.TryMoveUnit(unit.Id, beyond));
         Assert.Equal(start, unit.Position);
-        Assert.Equal(unit.Id, map.GetTile(start).Occupant);
     }
 
     [Fact]
@@ -42,7 +47,7 @@ public class TerrainRulesTests
         GameMap map = Row(TerrainType.Hill, TerrainType.Plain);
         Match match = Battle(map);
         Unit attacker = CreateUnit(1, attack: 10, defense: 0);
-        Unit defender = CreateUnit(2, attack: 1, defense: 0);
+        Unit defender = CreateUnit(2, attack: 1, defense: 0, ownerId: 1);
         Assert.True(match.TryPlaceUnit(attacker, HexCoord.FromOddR(0, 0)));
         Assert.True(match.TryPlaceUnit(defender, HexCoord.FromOddR(1, 0)));
 
@@ -62,7 +67,7 @@ public class TerrainRulesTests
         GameMap map = Row(TerrainType.Plain, TerrainType.Forest);
         Match match = Battle(map);
         Unit attacker = CreateUnit(1, attack: 20, defense: 0);
-        Unit defender = CreateUnit(2, attack: 1, defense: 4);
+        Unit defender = CreateUnit(2, attack: 1, defense: 4, ownerId: 1);
         Assert.True(match.TryPlaceUnit(attacker, HexCoord.FromOddR(0, 0)));
         Assert.True(match.TryPlaceUnit(defender, HexCoord.FromOddR(1, 0)));
 
@@ -107,7 +112,7 @@ public class TerrainRulesTests
             "Test",
             new UnitStats(40, attack: 20, defense: 9, movement: 10, range: 1, accuracy: 100, evasion: 100, critical: 100),
             ownerId: 0);
-        Unit defender = CreateUnit(2, attack: 1, defense: 0);
+        Unit defender = CreateUnit(2, attack: 1, defense: 0, ownerId: 1);
         Assert.True(match.TryPlaceUnit(attacker, HexCoord.FromOddR(0, 0)));
         Assert.True(match.TryPlaceUnit(defender, HexCoord.FromOddR(1, 0)));
 
@@ -402,7 +407,7 @@ public class TerrainRulesTests
         GameMap map = Row(TerrainType.Hill, TerrainType.Forest);
         Match match = Battle(map);
         Unit attacker = CreateUnit(1, attack: 20, defense: 0);
-        Unit defender = CreateUnit(2, attack: 1, defense: 4);
+        Unit defender = CreateUnit(2, attack: 1, defense: 4, ownerId: 1);
         Assert.True(match.TryPlaceUnit(attacker, HexCoord.FromOddR(0, 0)));
         Assert.True(match.TryPlaceUnit(defender, HexCoord.FromOddR(1, 0)));
 
@@ -437,8 +442,8 @@ public class TerrainRulesTests
 
     private static GameMap Row(params TerrainType[] terrain) => TestMaps.Row(terrain);
 
-    private static Unit CreateUnit(int id, int attack, int defense, int movement = 10)
-        => TestUnits.Create(id, attack: attack, defense: defense, movement: movement);
+    private static Unit CreateUnit(int id, int attack, int defense, int movement = 10, int ownerId = 0)
+        => TestUnits.Create(id, attack: attack, defense: defense, movement: movement, ownerId: ownerId);
 
     private static EffectDefinition Naval() => TestTerrain.Naval();
 }

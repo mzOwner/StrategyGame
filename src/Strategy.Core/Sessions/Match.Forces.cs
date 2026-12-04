@@ -19,6 +19,26 @@ public sealed partial class Match
     /// One morale step on every other player's units when a side finishes its retreat and leaves the map.
     /// Two round endings remove it. A second retreat adds another step.
     /// </summary>
+    /// <summary>
+    /// One morale step on every remaining unit when the lead falls.
+    /// It lasts the battle's turn cap, one round at a time.
+    /// </summary>
+    private static readonly EffectDefinition LeadLoss = new(
+        "lead-fallen",
+        "Lead fallen",
+        EffectType.Active,
+        EffectTrigger.None,
+        0,
+        GameRules.TurnCap,
+        EffectScaling.None,
+        ActivationTrigger.RoundEnd,
+        stacking: StackingPolicy.Ignore,
+        moraleBonus: -1);
+
+    /// <summary>
+    /// One morale step on every other player's units when a side finishes its retreat and leaves the map.
+    /// Two round endings remove it. A second retreat adds another step.
+    /// </summary>
     private static readonly EffectDefinition RetreatShock = new(
         "retreat-shock",
         "Retreat",
@@ -72,7 +92,7 @@ public sealed partial class Match
     public bool TryPlaceBuilding(Building building, HexCoord position)
     {
         ArgumentNullException.ThrowIfNull(building);
-        if (!Map.Contains(position) || FindBuilding(building.Id) is not null)
+        if (!Map.Contains(position) || FindBuilding(building.Id) is not null || (uint)building.OwnerId >= (uint)Sides.PlayerCount)
         {
             return false;
         }
@@ -94,6 +114,7 @@ public sealed partial class Match
         _buildings.Add(building);
         if (building.Kind == BuildingKind.Base)
         {
+            _baseWasPlaced = true;
             _baseByOwner[building.OwnerId] = position;
         }
 
@@ -133,9 +154,9 @@ public sealed partial class Match
             throw new ArgumentOutOfRangeException(nameof(ownerId), ownerId, "Owner id cannot be negative.");
         }
 
-        if (level < 1)
+        if (level < 1 || level > RuleLimits.MaxLevel)
         {
-            throw new ArgumentOutOfRangeException(nameof(level), level, "Level must be at least 1.");
+            throw new ArgumentOutOfRangeException(nameof(level), level, $"Level must be from 1 through {RuleLimits.MaxLevel}.");
         }
 
         _levelByOwner[ownerId] = level;
@@ -163,7 +184,7 @@ public sealed partial class Match
     }
 
     /// <summary>
-    /// The lead has fallen. Every remaining unit of that owner loses one morale step for the rest of the battle
+    /// The lead has fallen. Every remaining unit of that owner loses one morale step for 999 rounds
     /// and retreats toward the base, out of the player's control.
     /// </summary>
     private void BeginRout(int owner)
@@ -173,8 +194,14 @@ public sealed partial class Match
             return;
         }
 
-        _permanentMorale[owner] = -1;
-        if (ActivePlayerIndex == owner)
+        foreach (Unit unit in _units)
+        {
+            if (unit.OwnerId == owner && unit.IsAlive)
+            {
+                _effects.Apply(unit.Id, LeadLoss);
+            }
+        }
+        if (SideIsActive(owner))
         {
             MarchHome(owner);
         }
@@ -182,7 +209,7 @@ public sealed partial class Match
 
     /// <summary>
     /// Walks every routing unit of <paramref name="owner"/> as close to the base as this turn's movement allows.
-    /// A unit already on the base or next to it stays. When every remaining unit is that close, they leave the battle.
+    /// A building holds its hex, so the unit stops beside the base. When every remaining unit is that close, they leave the battle.
     /// </summary>
     private void MarchHome(int owner)
     {
@@ -231,7 +258,7 @@ public sealed partial class Match
         }
     }
 
-    /// <summary>True when this owner still has a unit and every one of them is on the base or next to it.</summary>
+    /// <summary>True when this owner still has a unit and every one of them is next to the base.</summary>
     private bool GatheredAtBase(int owner, HexCoord home)
     {
         bool any = false;
@@ -253,8 +280,8 @@ public sealed partial class Match
     }
 
     /// <summary>
-    /// Removes a side that has finished its retreat. The units are not defeated.
-    /// Every living unit of every other player then loses one morale step for two rounds.
+    /// Removes a player who has finished retreating. The other players on that side stay.
+    /// Every living unit of every other player, including allies, then loses one morale step for two rounds.
     /// </summary>
     private void Withdraw(int owner)
     {
@@ -288,5 +315,7 @@ public sealed partial class Match
                 _effects.Apply(unit.Id, RetreatShock);
             }
         }
+
+        Conclude();
     }
 }

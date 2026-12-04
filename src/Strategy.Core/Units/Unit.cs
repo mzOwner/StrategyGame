@@ -1,5 +1,6 @@
 using Strategy.Core.Entities;
 using Strategy.Core.Items;
+using Strategy.Core.Rules;
 using Strategy.Core.Skills;
 using Strategy.Core.Stats;
 
@@ -15,8 +16,9 @@ public sealed class Unit : Entity
 
     /// <summary>
     /// Creates a unit controlled by <paramref name="ownerId"/>.
+    /// <paramref name="level"/> is the level it enters a battle with. A new unit is level 1.
     /// </summary>
-    public Unit(EntityId id, string unitTypeId, string name, UnitStats stats, int ownerId)
+    public Unit(EntityId id, string unitTypeId, string name, UnitStats stats, int ownerId, int level = 1)
         : base(id, name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(unitTypeId);
@@ -24,6 +26,11 @@ public sealed class Unit : Entity
         if (ownerId < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(ownerId), ownerId, "Owner id cannot be negative.");
+        }
+
+        if (level < 1 || level > RuleLimits.MaxLevel)
+        {
+            throw new ArgumentOutOfRangeException(nameof(level), level, $"Unit level must be from 1 through {RuleLimits.MaxLevel}.");
         }
 
         if (stats.Mental != 0)
@@ -34,6 +41,7 @@ public sealed class Unit : Entity
         UnitTypeId = unitTypeId;
         Stats = stats;
         OwnerId = ownerId;
+        Level = level;
     }
 
     /// <summary>Content id of the unit type, such as "infantry".</summary>
@@ -44,6 +52,12 @@ public sealed class Unit : Entity
 
     /// <summary>Zero-based index of the player that controls the unit.</summary>
     public int OwnerId { get; }
+
+    /// <summary>Level this unit brings into a battle. Experience reads it and does not change it.</summary>
+    public int Level { get; }
+
+    /// <summary>Experience this unit has earned. It also counts toward the user's level.</summary>
+    public int Experience { get; private set; }
 
     /// <summary>General appointed before battle initialization. Null adds no general attributes.</summary>
     public General? General { get; private set; }
@@ -81,6 +95,31 @@ public sealed class Unit : Entity
         }
 
         General = general;
+    }
+
+    /// <summary>Adds experience this unit earned. The amount cannot be negative.</summary>
+    public void AddExperience(int amount)
+    {
+        if (amount < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), amount, "Experience cannot be negative.");
+        }
+
+        Experience = RuleLimits.SaturatingAdd(Experience, amount);
+    }
+
+    /// <summary>
+    /// Clears the appointed general. The general is unchanged and can be appointed again.
+    /// Relief is rejected once battle initialization has fixed the unit's base stats.
+    /// </summary>
+    public void Relieve()
+    {
+        if (Stats.HasBattleMaximum)
+        {
+            throw new InvalidOperationException("Base stats are fixed once the battle has started.");
+        }
+
+        General = null;
     }
 
     internal void BindBattleStats(StatSheet sheet)

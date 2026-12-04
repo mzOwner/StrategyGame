@@ -1,3 +1,4 @@
+using Strategy.Core.Rules;
 using Strategy.Core.Stats;
 
 namespace Strategy.Core.Effects;
@@ -9,9 +10,9 @@ namespace Strategy.Core.Effects;
 public sealed class EffectDefinition
 {
     /// <summary>
-    /// Creates a definition. When <paramref name="activation"/> is omitted, damage over time listens for
-    /// every player's turn end and regeneration listens for its owner's turn end. Any other type stays
-    /// dormant until an activation trigger is set. An explicit <paramref name="trigger"/> overrides that default.
+    /// Creates a definition. When <paramref name="activation"/> is omitted, regeneration listens for its owner's
+    /// turn end. Any other type stays dormant until an activation trigger is set.
+    /// An explicit <paramref name="trigger"/> overrides that default.
     /// </summary>
     public EffectDefinition(
         string id,
@@ -55,19 +56,27 @@ public sealed class EffectDefinition
             throw new ArgumentOutOfRangeException(nameof(stacking), stacking, "Stacking policy is not defined.");
         }
 
-        if (magnitude < 0)
+        if (magnitude < 0 || magnitude > RuleLimits.MaxMagnitude)
         {
-            throw new ArgumentOutOfRangeException(nameof(magnitude), magnitude, "Magnitude cannot be negative.");
+            throw new ArgumentOutOfRangeException(nameof(magnitude), magnitude, $"Magnitude must be from 0 through {RuleLimits.MaxMagnitude}.");
         }
 
-        if (durationTurns < 0)
+        if (durationTurns < 0 || durationTurns > GameRules.TurnCap)
         {
-            throw new ArgumentOutOfRangeException(nameof(durationTurns), durationTurns, "Duration cannot be negative.");
+            throw new ArgumentOutOfRangeException(nameof(durationTurns), durationTurns, $"Duration must be from 0 through {GameRules.TurnCap}.");
         }
 
-        if (scaling.MagnitudePerRank < 0 || scaling.MaxRank < 0)
+        if (scaling.MagnitudePerRank < 0
+            || scaling.MagnitudePerRank > RuleLimits.MaxMagnitude
+            || scaling.MaxRank < 0
+            || scaling.MaxRank > RuleLimits.MaxUpgradeRank)
         {
-            throw new ArgumentOutOfRangeException(nameof(scaling), "Upgrade scaling cannot be negative.");
+            throw new ArgumentOutOfRangeException(nameof(scaling), $"Upgrade scaling must stay within {RuleLimits.MaxMagnitude} magnitude and {RuleLimits.MaxUpgradeRank} ranks.");
+        }
+
+        if (moraleBonus < -RuleLimits.MaxMoraleBonus || moraleBonus > RuleLimits.MaxMoraleBonus)
+        {
+            throw new ArgumentOutOfRangeException(nameof(moraleBonus), moraleBonus, $"Morale bonus must be from -{RuleLimits.MaxMoraleBonus} through {RuleLimits.MaxMoraleBonus}.");
         }
 
         if (type == EffectType.Trigger && trigger == EffectTrigger.None && activation is null or ActivationTrigger.None)
@@ -139,7 +148,7 @@ public sealed class EffectDefinition
 
     /// <summary>
     /// Schedule implied by older content. An explicit legacy trigger wins.
-    /// Damage over time otherwise ends every player's turn, and regeneration ends the owner's turn.
+    /// Regeneration otherwise ends the owner's turn.
     /// </summary>
     public static ActivationTrigger DefaultActivation(EffectType type, EffectTrigger trigger)
     {
@@ -156,11 +165,8 @@ public sealed class EffectDefinition
             };
         }
 
-        return type switch
-        {
-            EffectType.DamageOverTime => ActivationTrigger.PlayerTurnEnd,
-            EffectType.Regeneration => ActivationTrigger.OwnerTurnEnd,
-            _ => ActivationTrigger.None
-        };
+        return type == EffectType.Regeneration
+            ? ActivationTrigger.OwnerTurnEnd
+            : ActivationTrigger.None;
     }
 }

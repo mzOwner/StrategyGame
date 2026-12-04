@@ -3,8 +3,8 @@ using Strategy.Core.Entities;
 namespace Strategy.Core.Buildings;
 
 /// <summary>
-/// A structure on one hex. The hex cannot be entered by a unit.
-/// A shot does not stop on a building.
+/// A structure on one hex. Every building holds that hex, so no unit can enter it.
+/// A shot does not stop on a building. An attack can destroy any enemy building.
 /// </summary>
 public sealed class Building : Entity
 {

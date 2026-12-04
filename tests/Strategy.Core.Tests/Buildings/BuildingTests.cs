@@ -9,7 +9,7 @@ namespace Strategy.Core.Tests.Buildings;
 public class BuildingTests
 {
     [Fact]
-    public void EachOwner_HasOneBaseAndAUnitCannotEnterAnyBuilding()
+    public void EachOwner_HasOneBaseAndNoUnitEntersABuilding()
     {
         Match match = TestMatches.Start(TestMaps.Rectangle(4, 2));
         var home = new Building(new EntityId(1), BuildingKind.Base, 0);
@@ -28,16 +28,17 @@ public class BuildingTests
         Assert.True(match.TryPlaceUnit(ally, HexCoord.FromOddR(1, 1)));
         Assert.True(match.TryPlaceUnit(enemy, HexCoord.FromOddR(2, 1)));
 
-        Assert.Contains(wall.Position, match.GetReachableTiles(ally.Id));
+        Assert.DoesNotContain(wall.Position, match.GetReachableTiles(ally.Id));
         Assert.DoesNotContain(tower.Position, match.GetReachableTiles(ally.Id));
         Assert.DoesNotContain(supply.Position, match.GetReachableTiles(ally.Id));
         Assert.DoesNotContain(home.Position, match.GetReachableTiles(ally.Id));
         Assert.DoesNotContain(wall.Position, match.GetReachableTiles(enemy.Id));
-
-        Assert.True(match.TryMoveUnit(ally.Id, wall.Position));
-        Assert.Equal(wall.Position, ally.Position);
-        Assert.Equal(wall, match.FindBuildingAt(wall.Position));
+        Assert.DoesNotContain(tower.Position, match.GetReachableTiles(enemy.Id));
+        Assert.False(match.TryMoveUnit(ally.Id, tower.Position));
+        Assert.False(match.TryMoveUnit(ally.Id, wall.Position));
+        Assert.False(match.TryMoveUnit(enemy.Id, tower.Position));
         Assert.False(match.TryMoveUnit(enemy.Id, wall.Position));
+        Assert.Equal(tower, match.FindBuildingAt(tower.Position));
     }
 
     [Fact]
@@ -109,13 +110,12 @@ public class BuildingTests
         Assert.True(match.TryPlaceUnit(ally, HexCoord.FromOddR(2, 1)));
         Assert.True(match.TryPlaceUnit(enemy, HexCoord.FromOddR(3, 0)));
 
-        Assert.False(match.TryDestroySupply(attacker.Id, ownSupply.Id));
-        Assert.False(match.TryDestroySupply(attacker.Id, tower.Id));
-        Assert.False(match.TryDestroySupply(attacker.Id, secondSupply.Id));
+        Assert.False(match.TryDestroyBuilding(attacker.Id, ownSupply.Id));
+        Assert.False(match.TryDestroyBuilding(attacker.Id, secondSupply.Id));
         Assert.Equal(0, match.GetCombatPreview(attacker.Id).Morale);
         Assert.Equal(ownSupply, match.FindBuilding(ownSupply.Id));
 
-        Assert.True(match.TryDestroySupply(attacker.Id, enemySupply.Id));
+        Assert.True(match.TryDestroyBuilding(attacker.Id, enemySupply.Id));
 
         Assert.Null(match.FindBuilding(enemySupply.Id));
         Assert.Null(match.FindBuildingAt(enemySupply.Position));
@@ -125,7 +125,7 @@ public class BuildingTests
         Assert.True(match.IsNormalActivationComplete(attacker.Id));
         Assert.False(match.HasAttackAction(attacker.Id));
 
-        Assert.True(match.TryDestroySupply(ally.Id, secondSupply.Id));
+        Assert.True(match.TryDestroyBuilding(ally.Id, secondSupply.Id));
 
         Assert.Null(match.FindBuilding(secondSupply.Id));
         Assert.Equal(2, match.GetCombatPreview(attacker.Id).Morale);
@@ -140,5 +140,65 @@ public class BuildingTests
         TestMatches.Advance(match, 6);
         Assert.Equal(0, match.GetCombatPreview(attacker.Id).Morale);
         Assert.Equal(0, match.GetCombatPreview(ally.Id).Morale);
+    }
+
+    [Fact]
+    public void DestroyingTowerOrWall_RemovesItAndDoesNotGrantMorale()
+    {
+        Match match = TestMatches.Start(TestMaps.Rectangle(3, 2));
+        var tower = new Building(new EntityId(1), BuildingKind.Tower, 1);
+        var wall = new Building(new EntityId(2), BuildingKind.Wall, 1);
+        Assert.True(match.TryPlaceBuilding(tower, HexCoord.FromOddR(1, 0)));
+        Assert.True(match.TryPlaceBuilding(wall, HexCoord.FromOddR(2, 0)));
+        Unit attacker = TestUnits.Create(3, range: 1);
+        Unit ally = TestUnits.Create(4, range: 1);
+        Assert.True(match.TryPlaceUnit(attacker, HexCoord.FromOddR(0, 0)));
+        Assert.True(match.TryPlaceUnit(ally, HexCoord.FromOddR(1, 1)));
+
+        Assert.True(match.TryDestroyBuilding(attacker.Id, tower.Id));
+        Assert.Null(match.FindBuilding(tower.Id));
+        Assert.Equal(0, match.GetCombatPreview(attacker.Id).Morale);
+        Assert.Equal(0, match.GetCombatPreview(ally.Id).Morale);
+
+        Assert.True(match.TryDestroyBuilding(ally.Id, wall.Id));
+        Assert.Null(match.FindBuilding(wall.Id));
+        Assert.Equal(0, match.GetCombatPreview(ally.Id).Morale);
+        Assert.False(match.IsComplete);
+    }
+
+    [Fact]
+    public void DestroyingEnemyBase_GrantsMoraleAndEndsTheBattleWhenNoBaseRemains()
+    {
+        Match match = TestMatches.Start(TestMaps.Rectangle(4, 2), maxTurns: 8);
+        var enemyBase = new Building(new EntityId(1), BuildingKind.Base, 1);
+        var ownBase = new Building(new EntityId(2), BuildingKind.Base, 0);
+        Assert.True(match.TryPlaceBuilding(enemyBase, HexCoord.FromOddR(1, 0)));
+        Assert.True(match.TryPlaceBuilding(ownBase, HexCoord.FromOddR(0, 1)));
+        Unit attacker = TestUnits.Create(3, range: 1);
+        Unit ally = TestUnits.Create(4, range: 1);
+        Unit enemy = TestUnits.Create(5, ownerId: 1);
+        Assert.True(match.TryPlaceUnit(attacker, HexCoord.FromOddR(0, 0)));
+        Assert.True(match.TryPlaceUnit(ally, HexCoord.FromOddR(2, 1)));
+        Assert.True(match.TryPlaceUnit(enemy, HexCoord.FromOddR(3, 0)));
+
+        Assert.True(match.TryDestroyBuilding(attacker.Id, enemyBase.Id));
+
+        Assert.Null(match.FindBuilding(enemyBase.Id));
+        Assert.Equal(1, match.GetCombatPreview(attacker.Id).Morale);
+        Assert.Equal(1, match.GetCombatPreview(ally.Id).Morale);
+        Assert.Equal(0, match.GetCombatPreview(enemy.Id).Morale);
+        Assert.False(match.IsComplete);
+        Assert.Equal(ownBase, match.FindBuilding(ownBase.Id));
+
+        Assert.True(match.TryDestroyBuilding(ally.Id, ownBase.Id) == false);
+        Unit raider = TestUnits.Create(6, range: 1, ownerId: 1);
+        Assert.True(match.TryPlaceUnit(raider, HexCoord.FromOddR(1, 1)));
+        Assert.True(match.TryDestroyBuilding(raider.Id, ownBase.Id));
+
+        Assert.Null(match.FindBuilding(ownBase.Id));
+        Assert.Equal(1, match.GetCombatPreview(raider.Id).Morale);
+        Assert.Equal(1, match.GetCombatPreview(enemy.Id).Morale);
+        Assert.True(match.IsComplete);
+        Assert.False(match.TryAdvancePhase());
     }
 }

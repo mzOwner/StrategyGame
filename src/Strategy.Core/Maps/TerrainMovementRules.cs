@@ -1,7 +1,8 @@
 namespace Strategy.Core.Maps;
 
 /// <summary>
-/// Entry rules for a hex. Mountains are always blocked.
+/// Entry rules for a hex. An impassable tile is blocked.
+/// A mountain costs 999 movement, so the path stops there without a separate mountain check.
 /// A non-naval unit may not operate more than the water rule's hex distance from the move's origin
 /// while the destination is water or the move started on water. Naval units skip that cap.
 /// </summary>
@@ -12,10 +13,7 @@ public static class TerrainMovementRules
     {
         ArgumentNullException.ThrowIfNull(tile);
         ArgumentNullException.ThrowIfNull(definition);
-        return tile.Passable
-            && definition.Passable
-            && tile.Terrain != TerrainType.Mountain
-            && definition.Terrain != TerrainType.Mountain;
+        return tile.Passable && definition.Passable;
     }
 
     /// <summary>
@@ -31,7 +29,7 @@ public static class TerrainMovementRules
         HexCoord tile)
     {
         ArgumentNullException.ThrowIfNull(destination);
-        if (destination.Terrain == TerrainType.Mountain || !destination.Passable)
+        if (!destination.Passable)
         {
             return true;
         }

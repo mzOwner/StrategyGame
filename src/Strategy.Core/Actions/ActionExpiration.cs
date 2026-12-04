@@ -12,7 +12,10 @@ public enum ActionExpiration
     /// </summary>
     NextOwnerTurnStart,
 
-    /// <summary>Removed when the target's owner ends the current turn, even if charges remain.</summary>
+    /// <summary>
+    /// Removed when the target's owner ends the current window, even if charges remain.
+    /// A unit skill's waiting charge uses this, so it does not enter the next window.
+    /// </summary>
     CurrentOwnerTurnEnd,
 
     /// <summary>Kept until every charge is spent, including across later turns.</summary>

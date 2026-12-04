@@ -165,7 +165,7 @@ public class UnitActionTests
         Assert.Equal(TurnPhase.Start, match.Phase);
         Assert.False(match.HasMovementAction(first.Id));
         Assert.False(match.HasAttackAction(first.Id));
-        Assert.Equal(2, match.GetRemainingMovement(first.Id));
+        Assert.Equal(0, match.GetRemainingMovement(first.Id));
         Assert.True(match.HasMovementAction(second.Id));
         Assert.True(match.HasAttackAction(second.Id));
         Assert.Equal(3, match.GetRemainingMovement(second.Id));
@@ -182,7 +182,7 @@ public class UnitActionTests
         Assert.Equal(3, match.GetRemainingMovement(first.Id));
         Assert.False(match.HasMovementAction(second.Id));
         Assert.False(match.HasAttackAction(second.Id));
-        Assert.Equal(2, match.GetRemainingMovement(second.Id));
+        Assert.Equal(0, match.GetRemainingMovement(second.Id));
         Assert.True(match.TryMoveUnit(first.Id, HexCoord.FromOddR(0, 0)));
 
         Advance(match, 3);

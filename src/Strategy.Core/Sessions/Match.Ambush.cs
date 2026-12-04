@@ -48,7 +48,7 @@ public sealed partial class Match
 
     /// <summary>
     /// True when <paramref name="viewerOwnerId"/> can see this unit.
-    /// A hidden unit is visible only to its owner. Every other unit is visible.
+    /// A hidden unit is visible to its side. Every other unit is visible.
     /// </summary>
     public bool IsVisibleTo(EntityId unitId, int viewerOwnerId)
     {
@@ -58,7 +58,7 @@ public sealed partial class Match
             return false;
         }
 
-        return !_ambushRounds.ContainsKey(unit.Id) || unit.OwnerId == viewerOwnerId;
+        return !_ambushRounds.ContainsKey(unit.Id) || SameSide(unit.OwnerId, viewerOwnerId);
     }
 
     /// <summary>

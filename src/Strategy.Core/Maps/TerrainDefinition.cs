@@ -1,9 +1,12 @@
+using Strategy.Core.Rules;
+
 namespace Strategy.Core.Maps;
 
 /// <summary>
 /// Data-driven rules for one terrain type.
 /// Bonuses and penalties are magnitudes supplied by content. This type only stores them.
-/// Maps may still override the movement cost of a single hex. Mountains are never passable.
+/// Maps may still override the movement cost of a single hex.
+/// A mountain costs 999 movement, so a unit cannot enter it.
 /// </summary>
 public sealed class TerrainDefinition
 {
@@ -30,28 +33,34 @@ public sealed class TerrainDefinition
             throw new ArgumentOutOfRangeException(nameof(terrain), terrain, "Terrain type is not defined.");
         }
 
-        if (movementCost < 0)
+        if (movementCost < 0 || movementCost > RuleLimits.MaxMovementCost)
         {
-            throw new ArgumentOutOfRangeException(nameof(movementCost), movementCost, "Movement cost cannot be negative.");
+            throw new ArgumentOutOfRangeException(
+                nameof(movementCost),
+                movementCost,
+                $"Movement cost must be from 0 through {RuleLimits.MaxMovementCost}.");
         }
 
-        RequireNonNegative(outgoingDamage, nameof(outgoingDamage));
-        RequireNonNegative(armor, nameof(armor));
+        RequireBounded(outgoingDamage, RuleLimits.MaxTerrainBonus, nameof(outgoingDamage));
+        RequireBounded(armor, RuleLimits.MaxTerrainBonus, nameof(armor));
         RequireNonNegative(statPenaltyPercent, nameof(statPenaltyPercent));
         if (statPenaltyPercent > 100)
         {
             throw new ArgumentOutOfRangeException(nameof(statPenaltyPercent), statPenaltyPercent, "Stat penalty percent cannot exceed 100.");
         }
 
-        RequireNonNegative(navalMorale, nameof(navalMorale));
-        if (maxHexDistance is < 0)
+        RequireBounded(navalMorale, RuleLimits.MaxMoraleBonus, nameof(navalMorale));
+        if (maxHexDistance is < 0 or > RuleLimits.MaxRange)
         {
-            throw new ArgumentOutOfRangeException(nameof(maxHexDistance), maxHexDistance, "Hex distance cannot be negative.");
+            throw new ArgumentOutOfRangeException(
+                nameof(maxHexDistance),
+                maxHexDistance,
+                $"Hex distance must be from 0 through {RuleLimits.MaxRange}.");
         }
 
         Terrain = terrain;
         MovementCost = movementCost;
-        Passable = terrain != TerrainType.Mountain && passable;
+        Passable = passable;
         OccupiedModifier = new TerrainModifier(
             outgoingDamage,
             armor,
@@ -73,7 +82,7 @@ public sealed class TerrainDefinition
     /// <summary>Default movement points spent to enter a passable hex of this terrain.</summary>
     public int MovementCost { get; }
 
-    /// <summary>False when content forbids entry. Mountains are always false.</summary>
+    /// <summary>False when content forbids entry. A mountain stays passable and costs 999 movement.</summary>
     public bool Passable { get; }
 
     /// <summary>Modifiers for a unit standing on this terrain without the naval exception.</summary>
@@ -97,7 +106,7 @@ public sealed class TerrainDefinition
     /// </summary>
     public static IReadOnlyList<TerrainDefinition> Defaults { get; } =
     [
-        new(TerrainType.Mountain, 1, passable: false),
+        new(TerrainType.Mountain, GameRules.TurnCap, passable: true),
         new(TerrainType.Hill, 1, passable: true),
         new(TerrainType.Forest, 1, passable: true),
         new(TerrainType.Plain, 1, passable: true),
@@ -109,6 +118,14 @@ public sealed class TerrainDefinition
         if (value < 0)
         {
             throw new ArgumentOutOfRangeException(name, value, "Terrain magnitudes cannot be negative.");
+        }
+    }
+
+    private static void RequireBounded(int value, int max, string name)
+    {
+        if (value < 0 || value > max)
+        {
+            throw new ArgumentOutOfRangeException(name, value, $"Terrain magnitudes must be from 0 through {max}.");
         }
     }
 }
@@ -143,7 +160,7 @@ public sealed class TerrainLibrary
         }
 
         return terrain == TerrainType.Mountain
-            ? new TerrainDefinition(terrain, 1, passable: false)
+            ? new TerrainDefinition(terrain, GameRules.TurnCap, passable: true)
             : new TerrainDefinition(terrain, 1, passable: true);
     }
 }

@@ -199,7 +199,7 @@ public class StatCalculationTests
     public void HillAndForest_ContributeOnlyTheirConfiguredTerrainLayer()
     {
         Unit attacker = CreateUnit(id: 1, attack: 10, defense: 0);
-        Unit defender = CreateUnit(id: 2, attack: 1, defense: 4);
+        Unit defender = CreateUnit(id: 2, attack: 1, defense: 4, ownerId: 1);
         Match match = Battle(Row(TerrainType.Hill, TerrainType.Forest));
         Assert.True(match.TryPlaceUnit(attacker, HexCoord.FromOddR(0, 0)));
         Assert.True(match.TryPlaceUnit(defender, HexCoord.FromOddR(1, 0)));
@@ -232,7 +232,7 @@ public class StatCalculationTests
             "Test",
             new UnitStats(40, attack: 20, defense: 9, movement: 10, range: 1, accuracy: 100, evasion: 100, critical: 100),
             ownerId: 0);
-        Unit defender = CreateUnit(id: 2, attack: 1, defense: 0);
+        Unit defender = CreateUnit(id: 2, attack: 1, defense: 0, ownerId: 1);
         Match match = Battle(Row(TerrainType.Water, TerrainType.Plain));
         Assert.True(match.TryPlaceUnit(attacker, HexCoord.FromOddR(0, 0)));
         Assert.True(match.TryPlaceUnit(defender, HexCoord.FromOddR(1, 0)));

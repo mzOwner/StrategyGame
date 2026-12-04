@@ -2,6 +2,7 @@ using Strategy.Core.Combat;
 using Strategy.Core.Effects;
 using Strategy.Core.Items;
 using Strategy.Core.Maps;
+using Strategy.Core.Rules;
 using Strategy.Core.Skills;
 using Strategy.Core.Units;
 
@@ -38,31 +39,31 @@ public static class StatCalculator
 
         foreach (Item item in unit.Items)
         {
-            damage = checked(damage + item.AttackBonus);
-            defense = checked(defense + item.DefenseBonus);
-            accuracy = checked(accuracy + item.AccuracyBonus);
-            evasion = checked(evasion + item.EvasionBonus);
-            movement = checked(movement + item.MovementBonus);
-            critical = checked(critical + item.CriticalBonus);
-            mental = checked(mental + item.MentalBonus);
+            damage = RuleLimits.SaturatingAdd(damage, item.AttackBonus);
+            defense = RuleLimits.SaturatingAdd(defense, item.DefenseBonus);
+            accuracy = RuleLimits.SaturatingAdd(accuracy, item.AccuracyBonus);
+            evasion = RuleLimits.SaturatingAdd(evasion, item.EvasionBonus);
+            movement = RuleLimits.SaturatingAdd(movement, item.MovementBonus);
+            critical = RuleLimits.SaturatingAdd(critical, item.CriticalBonus);
+            mental = RuleLimits.SaturatingAdd(mental, item.MentalBonus);
         }
 
         StatVector passiveBonuses = GeneralPassiveBonuses(unit);
-        damage = checked(damage + passiveBonuses.Damage);
-        defense = checked(defense + passiveBonuses.Defense);
-        accuracy = checked(accuracy + passiveBonuses.Accuracy);
-        evasion = checked(evasion + passiveBonuses.Evasion);
-        movement = checked(movement + passiveBonuses.Movement);
-        critical = checked(critical + passiveBonuses.Critical);
-        mental = checked(mental + passiveBonuses.Mental);
+        damage = RuleLimits.SaturatingAdd(damage, passiveBonuses.Damage);
+        defense = RuleLimits.SaturatingAdd(defense, passiveBonuses.Defense);
+        accuracy = RuleLimits.SaturatingAdd(accuracy, passiveBonuses.Accuracy);
+        evasion = RuleLimits.SaturatingAdd(evasion, passiveBonuses.Evasion);
+        movement = RuleLimits.SaturatingAdd(movement, passiveBonuses.Movement);
+        critical = RuleLimits.SaturatingAdd(critical, passiveBonuses.Critical);
+        mental = RuleLimits.SaturatingAdd(mental, passiveBonuses.Mental);
 
         return new StatVector(
-            checked(unit.Stats.Attack + damage),
-            checked(unit.Stats.Defense + defense),
-            checked(unit.Stats.Accuracy + accuracy),
-            checked(unit.Stats.Evasion + evasion),
-            checked(unit.Stats.Movement + movement),
-            checked(unit.Stats.Critical + critical),
+            RuleLimits.SaturatingAdd(unit.Stats.Attack, damage),
+            RuleLimits.SaturatingAdd(unit.Stats.Defense, defense),
+            RuleLimits.SaturatingAdd(unit.Stats.Accuracy, accuracy),
+            RuleLimits.SaturatingAdd(unit.Stats.Evasion, evasion),
+            RuleLimits.SaturatingAdd(unit.Stats.Movement, movement),
+            RuleLimits.SaturatingAdd(unit.Stats.Critical, critical),
             mental);
     }
 
@@ -83,7 +84,7 @@ public static class StatCalculator
         int total = unit.Stats.AttributeHealth;
         if (unit.General is General general)
         {
-            total = checked(total + general.Attributes.Health);
+            total = RuleLimits.SaturatingAdd(total, general.Attributes.Health);
             foreach (Skill skill in general.Skills)
             {
                 if (skill.Kind != SkillKind.Passive)
@@ -95,7 +96,7 @@ public static class StatCalculator
                 {
                     if (bonus.Stat == StatId.MaximumHealth)
                     {
-                        total = checked(total + bonus.Amount);
+                        total = RuleLimits.SaturatingAdd(total, bonus.Amount);
                     }
                 }
             }
@@ -103,7 +104,7 @@ public static class StatCalculator
 
         foreach (Item item in unit.Items)
         {
-            total = checked(total + item.HealthBonus);
+            total = RuleLimits.SaturatingAdd(total, item.HealthBonus);
         }
 
         foreach (AppliedEffect effect in effects.GetEffects(unit.Id))
@@ -116,7 +117,7 @@ public static class StatCalculator
                 continue;
             }
 
-            total = checked(total + effect.ScaledStatAmount);
+            total = RuleLimits.SaturatingAdd(total, effect.ScaledStatAmount);
         }
 
         if (total < 1)
@@ -152,7 +153,7 @@ public static class StatCalculator
         StatVector passive = default;
         StatVector buffs = default;
         StatVector debuffs = default;
-        int moraleTotal = checked(terrain.Morale + positionMorale);
+        int moraleTotal = RuleLimits.SaturatingAdd(terrain.Morale, positionMorale);
 
         foreach (AppliedEffect effect in effects.GetEffects(unit.Id))
         {
@@ -161,7 +162,7 @@ public static class StatCalculator
                 continue;
             }
 
-            moraleTotal = checked(moraleTotal + effect.Definition.MoraleBonus);
+            moraleTotal = RuleLimits.SaturatingAdd(moraleTotal, effect.Definition.MoraleBonus);
         }
 
         MoraleRank rank = MoraleRank.FromTotal(moraleTotal);
@@ -229,8 +230,8 @@ public static class StatCalculator
     {
         int percent = terrain.StatPenaltyPercent;
         return new StatVector(
-            Curve(baseStats.Damage, checked(terrain.OutgoingDamage + terrain.Damage), percent),
-            Curve(baseStats.Defense, checked(terrain.Armor + terrain.Defense), percent),
+            Curve(baseStats.Damage, RuleLimits.SaturatingAdd(terrain.OutgoingDamage, terrain.Damage), percent),
+            Curve(baseStats.Defense, RuleLimits.SaturatingAdd(terrain.Armor, terrain.Defense), percent),
             Curve(baseStats.Accuracy, terrain.Accuracy, percent),
             Curve(baseStats.Evasion, terrain.Evasion, percent),
             0,
@@ -247,7 +248,14 @@ public static class StatCalculator
             return curved;
         }
 
-        return checked(curved - CombatFormulas.Scale(basis, penaltyPercent));
+        int penalty = CombatFormulas.Scale(basis, penaltyPercent);
+        long result = (long)curved - penalty;
+        if (result >= int.MaxValue)
+        {
+            return int.MaxValue;
+        }
+
+        return result <= int.MinValue ? int.MinValue : (int)result;
     }
 
     /// <summary>

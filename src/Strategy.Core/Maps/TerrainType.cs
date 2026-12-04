@@ -5,7 +5,7 @@ namespace Strategy.Core.Maps;
 /// </summary>
 public enum TerrainType
 {
-    /// <summary>Impassable high ground. Units cannot enter it.</summary>
+    /// <summary>High ground. It costs 999 movement, so a unit cannot enter it.</summary>
     Mountain,
 
     /// <summary>Open high ground. Occupying it grants an outgoing damage bonus.</summary>

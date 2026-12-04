@@ -43,27 +43,6 @@ public class EffectSystemTests
     }
 
     [Fact]
-    public void DamageOverTime_DamagesOnTurnEnd_ThenExpires()
-    {
-        var effects = new EffectSystem();
-        Unit unit = CreateUnit(health: 20);
-        effects.Apply(
-            unit.Id,
-            new EffectDefinition("burn", "Burn", EffectType.DamageOverTime, EffectTrigger.None, 4, durationTurns: 2, EffectScaling.None));
-
-        UnitEffectProcessor.ApplyTurnEnd(unit, effects);
-        Assert.Equal(16, unit.Stats.Health);
-        Assert.Single(effects.GetEffects(unit.Id));
-
-        UnitEffectProcessor.ApplyTurnEnd(unit, effects);
-        Assert.Equal(12, unit.Stats.Health);
-        Assert.Empty(effects.GetEffects(unit.Id));
-
-        UnitEffectProcessor.ApplyTurnEnd(unit, effects);
-        Assert.Equal(12, unit.Stats.Health);
-    }
-
-    [Fact]
     public void Regeneration_HealsOnTurnStart_AndDoesNotRevive()
     {
         var effects = new EffectSystem();
@@ -87,13 +66,23 @@ public class EffectSystemTests
     {
         var effects = new EffectSystem();
         Unit unit = CreateUnit(health: 20);
-        effects.Apply(unit.Id, new EffectDefinition("burn", "Burn", EffectType.DamageOverTime, EffectTrigger.None, 4, 2, EffectScaling.None));
+        effects.Apply(
+            unit.Id,
+            new EffectDefinition(
+                "pulse",
+                "Pulse",
+                EffectType.Regeneration,
+                EffectTrigger.None,
+                4,
+                2,
+                EffectScaling.None,
+                ActivationTrigger.PlayerTurnEnd));
         effects.Apply(unit.Id, new EffectDefinition("mend", "Mend", EffectType.Regeneration, EffectTrigger.None, 6, 2, EffectScaling.None));
         effects.Apply(unit.Id, new EffectDefinition("ward", "Ward", EffectType.Mitigation, EffectTrigger.None, 3, 2, EffectScaling.None));
 
         effects.Resolve(ActivationTrigger.PlayerTurnEnd, playerIndex: 0, [unit]);
 
-        Assert.Equal(1, Remaining(effects, unit.Id, "burn"));
+        Assert.Equal(1, Remaining(effects, unit.Id, "pulse"));
         Assert.Equal(2, Remaining(effects, unit.Id, "mend"));
         Assert.Equal(2, Remaining(effects, unit.Id, "ward"));
 
@@ -102,7 +91,7 @@ public class EffectSystemTests
 
         effects.Resolve(ActivationTrigger.OwnerTurnEnd, playerIndex: 0, [unit]);
         Assert.Equal(1, Remaining(effects, unit.Id, "mend"));
-        Assert.Equal(1, Remaining(effects, unit.Id, "burn"));
+        Assert.Equal(1, Remaining(effects, unit.Id, "pulse"));
     }
 
     [Fact]

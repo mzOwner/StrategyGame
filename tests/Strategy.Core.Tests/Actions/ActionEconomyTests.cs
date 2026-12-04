@@ -235,14 +235,15 @@ public class ActionEconomyTests
         Advance(match, 3);
         Assert.Equal(1, match.ActivePlayerIndex);
         Assert.False(match.HasMovementAction(mover.Id));
-        Assert.True(match.HasAttackAction(mover.Id));
+        Assert.False(match.HasAttackAction(mover.Id));
+        Assert.Equal(0, match.GetRemainingMovement(mover.Id));
         Assert.True(match.HasMovementAction(opponent.Id));
         Assert.True(match.HasAttackAction(opponent.Id));
         Assert.Equal(TurnPhase.Start, match.Phase);
     }
 
     [Fact]
-    public void NextOwnerTurnStart_RefreshesNormalActionsWithoutKeepingTheExpiredBonus()
+    public void UnitSkill_WaitsDuringTheWindowAndIsSpentWhenTheWindowEnds()
     {
         (Match match, Unit mover, Unit opponent) = Owners();
         mover.Learn(GrantMovement("until-next", count: 1, survives: true, expiration: ActionExpiration.NextOwnerTurnStart, target: SkillTarget.Self, range: 0));
@@ -253,7 +254,8 @@ public class ActionEconomyTests
         Assert.Equal(1, match.GetAvailableActions(mover.Id, UnitActionKind.Movement));
 
         Advance(match, 3);
-        Assert.Equal(1, match.GetAvailableActions(mover.Id, UnitActionKind.Movement));
+        Assert.Equal(0, match.GetAvailableActions(mover.Id, UnitActionKind.Movement));
+        Assert.DoesNotContain(match.GetActionGrants(mover.Id), grant => grant.Source.SkillId == "until-next");
         Assert.True(match.TryMoveUnit(opponent.Id, HexCoord.FromOddR(1, 1)));
         Assert.True(match.TryUseSkill(opponent.Id, "kept", opponent.Id));
         Assert.Equal(1, match.GetAvailableActions(opponent.Id, UnitActionKind.Movement));
@@ -265,13 +267,12 @@ public class ActionEconomyTests
         Assert.Equal(1, match.GetAvailableActions(mover.Id, UnitActionKind.Movement));
         Assert.Equal(1, match.GetAvailableActions(mover.Id, UnitActionKind.Attack));
         Assert.Equal(3, match.GetRemainingMovement(mover.Id));
-        Assert.DoesNotContain(match.GetActionGrants(mover.Id), grant => grant.Source.SkillId == "until-next");
-        Assert.Equal(1, match.GetAvailableActions(opponent.Id, UnitActionKind.Movement));
-        Assert.Contains(match.GetActionGrants(opponent.Id), grant => grant.Source.SkillId == "kept" && grant.Charges == 1);
+        Assert.Equal(0, match.GetAvailableActions(opponent.Id, UnitActionKind.Movement));
+        Assert.DoesNotContain(match.GetActionGrants(opponent.Id), grant => grant.Source.SkillId == "kept");
     }
 
     [Fact]
-    public void WhenConsumed_RemainsBesideTheRefreshedNormalAllowance()
+    public void UnitSkill_DoesNotRemainBesideTheNextWindowsAllowance()
     {
         (Match match, Unit mover, _) = Owners();
         mover.Learn(GrantMovement("stored", count: 1, survives: true, expiration: ActionExpiration.WhenConsumed, target: SkillTarget.Self, range: 0));
@@ -282,11 +283,11 @@ public class ActionEconomyTests
 
         Assert.Equal(0, match.ActivePlayerIndex);
         Assert.False(match.IsNormalActivationComplete(mover.Id));
-        Assert.Equal(2, match.GetAvailableActions(mover.Id, UnitActionKind.Movement));
+        Assert.Equal(1, match.GetAvailableActions(mover.Id, UnitActionKind.Movement));
         Assert.Equal(1, match.GetAvailableActions(mover.Id, UnitActionKind.Attack));
         Assert.Equal(3, match.GetRemainingMovement(mover.Id));
         Assert.Contains(match.GetActionGrants(mover.Id), grant => grant.Source.Origin == ActionGrantOrigin.NormalAllowance && grant.Action == UnitActionKind.Movement);
-        Assert.Contains(match.GetActionGrants(mover.Id), grant => grant.Source.SkillId == "stored" && grant.Charges == 1);
+        Assert.DoesNotContain(match.GetActionGrants(mover.Id), grant => grant.Source.SkillId == "stored");
     }
 
     [Fact]

@@ -19,17 +19,20 @@ public class EffectDispatchTests
         Unit attacker = Unit(1, attack: 10, defense: 0, ownerId: 0);
         Unit defender = Unit(2, attack: 1, defense: 0, ownerId: 1);
         Unit bystander = Unit(3, attack: 1, defense: 0, ownerId: 1);
-        Assert.True(match.TryPlaceUnit(attacker, HexCoord.FromOddR(0, 0), [Damage("sting", EffectTrigger.DamageDealt, 3)]));
-        Assert.True(match.TryPlaceUnit(defender, HexCoord.FromOddR(1, 0), [Damage("burnback", EffectTrigger.DamageTaken, 5)]));
-        Assert.True(match.TryPlaceUnit(bystander, HexCoord.FromOddR(0, 1), [Damage("burnback", EffectTrigger.DamageTaken, 5)]));
+        attacker.ApplyDamage(10);
+        defender.ApplyDamage(0);
+        bystander.ApplyDamage(5);
+        Assert.True(match.TryPlaceUnit(attacker, HexCoord.FromOddR(0, 0), [Heal("sting", EffectTrigger.DamageDealt, 3)]));
+        Assert.True(match.TryPlaceUnit(defender, HexCoord.FromOddR(1, 0), [Heal("burnback", EffectTrigger.DamageTaken, 5)]));
+        Assert.True(match.TryPlaceUnit(bystander, HexCoord.FromOddR(0, 1), [Heal("burnback", EffectTrigger.DamageTaken, 5)]));
 
         Assert.True(match.TryAttack(attacker.Id, defender.Id, out AttackResult result));
 
         Assert.True(result.Countered);
         Assert.Equal(1, result.CounterDamage.FinalDamage);
-        Assert.Equal(36, attacker.Stats.Health);
-        Assert.Equal(25, defender.Stats.Health);
-        Assert.Equal(40, bystander.Stats.Health);
+        Assert.Equal(32, attacker.Stats.Health);
+        Assert.Equal(35, defender.Stats.Health);
+        Assert.Equal(35, bystander.Stats.Health);
         Assert.Equal(0, match.ActivePlayerIndex);
         Assert.Equal(TurnPhase.Start, match.Phase);
     }
@@ -40,16 +43,18 @@ public class EffectDispatchTests
         Match match = Battle();
         Unit attacker = Unit(1, attack: 4, defense: 0, ownerId: 0);
         Unit defender = Unit(2, attack: 1, defense: 20, ownerId: 1);
-        Assert.True(match.TryPlaceUnit(attacker, HexCoord.FromOddR(0, 0), [Damage("sting", EffectTrigger.DamageDealt, 3)]));
-        Assert.True(match.TryPlaceUnit(defender, HexCoord.FromOddR(1, 0), [Damage("burnback", EffectTrigger.DamageTaken, 9)]));
+        attacker.ApplyDamage(10);
+        defender.ApplyDamage(15);
+        Assert.True(match.TryPlaceUnit(attacker, HexCoord.FromOddR(0, 0), [Heal("sting", EffectTrigger.DamageDealt, 3)]));
+        Assert.True(match.TryPlaceUnit(defender, HexCoord.FromOddR(1, 0), [Heal("burnback", EffectTrigger.DamageTaken, 9)]));
 
         Assert.True(match.TryAttack(attacker.Id, defender.Id, out AttackResult result));
 
         Assert.Equal(1, result.Damage.FinalDamage);
         Assert.True(result.Countered);
         Assert.Equal(1, result.CounterDamage.FinalDamage);
-        Assert.Equal(36, attacker.Stats.Health);
-        Assert.Equal(30, defender.Stats.Health);
+        Assert.Equal(32, attacker.Stats.Health);
+        Assert.Equal(33, defender.Stats.Health);
     }
 
     [Fact]
@@ -57,21 +62,22 @@ public class EffectDispatchTests
     {
         Match match = Battle();
         Unit caster = Unit(1, attack: 4, defense: 0, ownerId: 0);
-        EffectDefinition backlash = Damage("backlash", EffectTrigger.SkillCast, 4);
+        caster.ApplyDamage(10);
+        EffectDefinition backlash = Heal("backlash", EffectTrigger.SkillCast, 4);
         var skill = new Skill("spark", "Spark", SkillTarget.Self, power: 0, range: 0, cooldownTurns: 0, backlash);
         caster.Learn(skill);
         Assert.True(match.TryPlaceUnit(caster, HexCoord.FromOddR(0, 0)));
 
         Assert.True(match.TryUseSkill(caster.Id, "spark", caster.Id));
 
-        Assert.Equal(36, caster.Stats.Health);
+        Assert.Equal(34, caster.Stats.Health);
         Assert.Equal(TurnPhase.Start, match.Phase);
         Assert.False(match.IsNormalActivationComplete(caster.Id));
     }
 
-    private static EffectDefinition Damage(string id, EffectTrigger trigger, int magnitude)
+    private static EffectDefinition Heal(string id, EffectTrigger trigger, int magnitude)
     {
-        return new EffectDefinition(id, id, EffectType.DamageOverTime, trigger, magnitude, durationTurns: 1, EffectScaling.None);
+        return new EffectDefinition(id, id, EffectType.Regeneration, trigger, magnitude, durationTurns: 1, EffectScaling.None);
     }
 
     private static Match Battle()

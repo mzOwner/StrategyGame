@@ -1,3 +1,5 @@
+using Strategy.Core.Rules;
+
 namespace Strategy.Core.Maps;
 
 /// <summary>
@@ -17,18 +19,19 @@ public class HexMap
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        if (columns < 1)
+        if (columns < 1 || columns > RuleLimits.MaxMapColumns)
         {
-            throw new ArgumentOutOfRangeException(nameof(columns), columns, "Width must be at least 1.");
+            throw new ArgumentOutOfRangeException(nameof(columns), columns, $"Width must be from 1 through {RuleLimits.MaxMapColumns}.");
         }
 
-        if (rows < 1)
+        if (rows < 1 || rows > RuleLimits.MaxMapRows)
         {
-            throw new ArgumentOutOfRangeException(nameof(rows), rows, "Height must be at least 1.");
+            throw new ArgumentOutOfRangeException(nameof(rows), rows, $"Height must be from 1 through {RuleLimits.MaxMapRows}.");
         }
 
         ArgumentNullException.ThrowIfNull(tiles);
-        if (tiles.Count != columns * rows)
+        int area = checked(columns * rows);
+        if (tiles.Count != area)
         {
             throw new ArgumentException("Tile count must equal width times height.", nameof(tiles));
         }

@@ -13,7 +13,8 @@ public static class TestMatches
         int players = 2,
         int maxTurns = 4,
         TerrainLibrary? terrain = null,
-        int enemyAdjacentMovementCost = 0)
+        int enemyAdjacentMovementCost = 0,
+        BattleSides? sides = null)
     {
         var rules = new GameRules
         {
@@ -21,7 +22,7 @@ public static class TestMatches
             MaxTurns = maxTurns,
             EnemyAdjacentMovementCost = enemyAdjacentMovementCost
         };
-        return terrain is null ? new Match(rules, map) : new Match(rules, map, terrain);
+        return new Match(rules, map, terrain, sides);
     }
 
     /// <summary>Advances <paramref name="phases"/> and fails the test if the clock rejects one.</summary>

@@ -1,5 +1,4 @@
 using Strategy.Core.Actions;
-using Strategy.Core.Buildings;
 using Strategy.Core.Combat;
 using Strategy.Core.Effects;
 using Strategy.Core.Entities;
@@ -30,7 +29,7 @@ public sealed partial class Match
             }
         }
 
-        if (FindUnit(unit.Id) is not null || !Map.Contains(position))
+        if (FindUnit(unit.Id) is not null || !Map.Contains(position) || (uint)unit.OwnerId >= (uint)Sides.PlayerCount)
         {
             return false;
         }
@@ -65,6 +64,8 @@ public sealed partial class Match
             StatSheet.Initialize(unit, _effects, tile.Terrain);
             FillRage(unit);
             AppointLead(unit);
+            _deployedSides.Add(Sides.SideOf(unit.OwnerId));
+            RememberFielded(unit);
             return true;
         }
         catch
@@ -95,9 +96,11 @@ public sealed partial class Match
     }
 
     /// <summary>
-    /// Movement points this unit can still spend. The allowance is effective movement.
+    /// Movement points this unit can still spend.
+    /// The allowance is effective movement counted in plain hexes. A plain that costs more than one point
+    /// scales the budget by that cost, so the movement attribute stays the number of open hexes.
     /// Terrain entry limits are enforced separately and do not change the movement attribute.
-    /// Points return when that unit's owner begins a turn.
+    /// Points left when the owner's side ends are discarded. The next window starts from the movement stat again.
     /// </summary>
     public int GetRemainingMovement(EntityId unitId)
     {
@@ -112,7 +115,7 @@ public sealed partial class Match
             int cost = Map.GetTile(hex).MovementCost;
             if (Rules.EnemyAdjacentMovementCost > 0 && AdjacentToEnemy(unit, hex))
             {
-                cost = checked(cost + Rules.EnemyAdjacentMovementCost);
+                cost = RuleLimits.SaturatingAdd(cost, Rules.EnemyAdjacentMovementCost);
             }
 
             return cost;
@@ -132,7 +135,7 @@ public sealed partial class Match
             if (occupant is EntityId id
                 && FindUnit(id) is Unit other
                 && other.IsAlive
-                && other.OwnerId != mover.OwnerId)
+                && !SameSide(other.OwnerId, mover.OwnerId))
             {
                 return true;
             }
@@ -143,7 +146,14 @@ public sealed partial class Match
 
     private int MovementAllowance(Unit unit)
     {
-        return Math.Max(0, GetStatBreakdown(unit.Id).Effective.Movement);
+        int hexes = Math.Max(0, GetStatBreakdown(unit.Id).Effective.Movement);
+        int plain = _terrain.Get(TerrainType.Plain).MovementCost;
+        if (plain <= 1)
+        {
+            return hexes;
+        }
+
+        return RuleLimits.SaturatingMultiply(hexes, plain);
     }
 
     /// <summary>
@@ -398,7 +408,7 @@ public sealed partial class Match
                 }
             }
 
-            if (FindBuildingAt(hex) is Building building && BlocksMovement(unit, building))
+            if (FindBuildingAt(hex) is not null)
             {
                 return true;
             }
@@ -432,7 +442,7 @@ public sealed partial class Match
             return false;
         }
 
-        return occupant.OwnerId != unit.OwnerId;
+        return !SameSide(occupant.OwnerId, unit.OwnerId);
     }
 
     /// <summary>True when one of this unit's skills forbids passing through enemy hexes.</summary>
@@ -447,15 +457,6 @@ public sealed partial class Match
         }
 
         return false;
-    }
-
-    /// <summary>
-    /// True when this unit cannot enter the building's hex.
-    /// An allied wall lets the owner's units pass. Every other building holds its hex against every unit.
-    /// </summary>
-    private static bool BlocksMovement(Unit unit, Building building)
-    {
-        return building.Kind != BuildingKind.Wall || building.OwnerId != unit.OwnerId;
     }
 
     private int Spent(EntityId unitId)

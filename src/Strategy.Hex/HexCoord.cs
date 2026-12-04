@@ -65,10 +65,13 @@ public readonly record struct HexCoord(int Q, int R)
     /// <summary>Hex steps between two coordinates. This is cube distance, not square diagonal distance.</summary>
     public int DistanceTo(HexCoord other)
     {
-        int dq = Math.Abs(Q - other.Q);
-        int dr = Math.Abs(R - other.R);
-        int ds = Math.Abs(S - other.S);
-        return (dq + dr + ds) / 2;
+        long dq = Math.Abs((long)Q - other.Q);
+        long dr = Math.Abs((long)R - other.R);
+        long s = -(long)Q - R;
+        long otherS = -(long)other.Q - other.R;
+        long ds = Math.Abs(s - otherS);
+        long distance = (dq + dr + ds) / 2;
+        return distance >= int.MaxValue ? int.MaxValue : (int)distance;
     }
 
     /// <summary>
