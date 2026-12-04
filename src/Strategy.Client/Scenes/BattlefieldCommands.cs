@@ -1,3 +1,4 @@
+using Strategy.Client.Battlefield;
 using Strategy.Core.Actions;
 using Strategy.Core.Buildings;
 using Strategy.Core.Entities;
@@ -45,15 +46,26 @@ public readonly record struct BattlefieldAction(
 /// </summary>
 public static class BattlefieldCommands
 {
-    /// <summary>True when this unit may be ordered during the active player's action phase.</summary>
+    /// <summary>The owner commanded by clicks. Other owners are left to the commander.</summary>
+    public const int PlayerOwner = BattlefieldSession.PlayerOwner;
+
+    /// <summary>True when this living unit belongs to the player at the keyboard.</summary>
+    public static bool IsPlayerUnit(Match match, Unit unit)
+    {
+        ArgumentNullException.ThrowIfNull(match);
+        ArgumentNullException.ThrowIfNull(unit);
+        return unit.IsAlive && unit.OwnerId == PlayerOwner;
+    }
+
+    /// <summary>True when the player may order this unit during their side's action window.</summary>
     public static bool CanCommand(Match match, Unit unit)
     {
         ArgumentNullException.ThrowIfNull(match);
         ArgumentNullException.ThrowIfNull(unit);
         return !match.IsComplete
             && match.Phase == TurnPhase.Action
-            && unit.IsAlive
-            && unit.OwnerId == match.ActivePlayerIndex
+            && IsPlayerUnit(match, unit)
+            && match.SideIsActive(unit.OwnerId)
             && !match.IsRouting(unit.Id);
     }
 
@@ -85,7 +97,7 @@ public static class BattlefieldCommands
     /// Chooses select, move, attack, or skill use for one click.
     /// An armed skill is offered only when the clicked unit is inside that skill's range.
     /// Movement is offered only for an empty hex the match can already reach.
-    /// An attack is offered against an enemy unit, or against an enemy supply building, when the match still has an attack charge and the target is in range.
+    /// An attack is offered against an enemy unit, or against any enemy building, when the match still has an attack charge and the target is in range.
     /// </summary>
     public static BattlefieldAction Interpret(Match match, EntityId? selectedUnitId, int skillIndex, HexCoord tile)
     {
@@ -115,13 +127,12 @@ public static class BattlefieldCommands
             }
 
             if (occupant is null
-                && match.FindBuildingAt(tile) is Building supply
-                && supply.Kind == BuildingKind.Supply
-                && supply.OwnerId != actor.OwnerId
+                && match.FindBuildingAt(tile) is Building building
+                && !match.SameSide(building.OwnerId, actor.OwnerId)
                 && match.HasAttackAction(actor.Id)
-                && match.IsWithinAttackRange(actor.Id, supply.Position))
+                && match.IsWithinAttackRange(actor.Id, building.Position))
             {
-                return new BattlefieldAction(BattlefieldVerb.Attack, actor.Id, tile, supply.Id, null);
+                return new BattlefieldAction(BattlefieldVerb.Attack, actor.Id, tile, building.Id, null);
             }
 
             if (occupant is null)
@@ -181,7 +192,7 @@ public static class BattlefieldCommands
             return null;
         }
 
-        bool ally = skillTarget.OwnerId == actor.OwnerId;
+        bool ally = match.SameSide(skillTarget.OwnerId, actor.OwnerId);
         return aimed.Target switch
         {
             SkillTarget.Self => skillTarget.Id == actor.Id ? skillTarget : null,

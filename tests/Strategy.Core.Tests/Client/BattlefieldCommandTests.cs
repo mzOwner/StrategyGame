@@ -119,6 +119,32 @@ public class BattlefieldCommandTests
     }
 
     [Fact]
+    public void PartnerOnTheActiveSide_StaysWithTheCommander()
+    {
+        Match match = new(
+            new GameRules { MaxPlayers = 3, MaxTurns = 4 },
+            Battle().Map,
+            sides: BattleSides.Assign([0, 1, 0]));
+        Unit actor = Unit(1, ownerId: 0);
+        Unit partner = Unit(3, ownerId: 2);
+        Unit enemy = Unit(2, ownerId: 1);
+        Assert.True(match.TryPlaceUnit(actor, HexCoord.FromOddR(0, 0)));
+        Assert.True(match.TryPlaceUnit(partner, HexCoord.FromOddR(0, 1)));
+        Assert.True(match.TryPlaceUnit(enemy, HexCoord.FromOddR(2, 0)));
+        Assert.True(match.TryAdvancePhase());
+
+        Assert.True(BattlefieldCommands.IsPlayerUnit(match, actor));
+        Assert.False(BattlefieldCommands.IsPlayerUnit(match, partner));
+        Assert.False(BattlefieldCommands.IsPlayerUnit(match, enemy));
+        Assert.True(BattlefieldCommands.CanCommand(match, actor));
+        Assert.False(BattlefieldCommands.CanCommand(match, partner));
+        Assert.False(BattlefieldCommands.CanCommand(match, enemy));
+        BattlefieldAction move = BattlefieldCommands.Interpret(match, partner.Id, skillIndex: -1, HexCoord.FromOddR(1, 1));
+        Assert.Equal(BattlefieldVerb.Select, move.Verb);
+        Assert.False(BattlefieldCommands.TryFinish(match, partner.Id));
+    }
+
+    [Fact]
     public void OpponentUnit_CannotBeOrderedOnTheOtherPlayersAction()
     {
         (Match match, Unit actor, Unit enemy) = ActionBattle();

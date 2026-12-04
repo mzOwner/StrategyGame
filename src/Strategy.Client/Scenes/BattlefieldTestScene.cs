@@ -1,13 +1,12 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using Strategy.Client.Battlefield;
 using Strategy.Core.Buildings;
 using Strategy.Core.Combat;
-using Strategy.Content;
 using Strategy.Core.Stats;
 using Strategy.Core.Entities;
 using Strategy.Core.Maps;
-using Strategy.Core.Rules;
 using Strategy.Core.Sessions;
 using Strategy.Core.Turns;
 using Strategy.Core.Units;
@@ -43,13 +42,13 @@ public sealed class BattlefieldTestScene : IScene
     private static readonly Color PanelColor = new(16, 20, 26, 230);
 
     private readonly Dictionary<EntityId, Color> _colors = [];
-    private readonly EntityIdGenerator _ids = new();
     private readonly UIManager _ui = new();
     private readonly UIPanel _panel = new();
     private readonly UILabel _title = new();
     private readonly UILabel _details = new();
 
     private SceneContext _context = null!;
+    private BattlefieldSession _session = null!;
     private Match _match = null!;
     private HexRenderer _hex = null!;
     private Texture2D? _pulseTexture;
@@ -59,8 +58,13 @@ public sealed class BattlefieldTestScene : IScene
     private HexCoord? _selectedTile;
     private HexCoord? _hover;
     private IReadOnlyList<HexCoord> _route = [];
-    private string? _loadError;
     private int _skillIndex = -1;
+    private int _stanceStamp;
+    private bool _stanceReady;
+    private string _stance = "";
+    private int _windowTurn = -1;
+    private int _windowSide = -1;
+    private double _actionSeconds;
 
     /// <inheritdoc />
     public string Name => "Battlefield Test";
@@ -71,28 +75,17 @@ public sealed class BattlefieldTestScene : IScene
         ArgumentNullException.ThrowIfNull(context);
         _context = context;
         _colors.Clear();
-
-        string dataDirectory = Path.Combine(AppContext.BaseDirectory, "Data");
-        if (!ContentCatalog.TryLoad(dataDirectory, out ContentCatalog? catalog, out string? error) || catalog is null)
+        _session = BattlefieldSession.Open(Path.Combine(AppContext.BaseDirectory, "Data"));
+        _session.CampaignAuto = true;
+        _session.WriteOpening();
+        _session.SaveLog();
+        _match = _session.Match;
+        foreach (PlacedUnit placed in _session.Placed)
         {
-            _loadError = error ?? "Game data did not load.";
-            _match = new Match(new GameRules { MaxPlayers = 2, MaxTurns = 30 }, CreateFallbackMap());
-        }
-        else
-        {
-            _loadError = null;
-            _match = new Match(catalog.Rules, catalog.CreateMap(catalog.MapIds[0]), catalog.Terrain);
-            foreach (BuildingPlacement placement in catalog.GetBuildings(catalog.MapIds[0]))
-            {
-                _match.TryPlaceBuilding(new Building(_ids.Next(), placement.Kind, placement.OwnerId), placement.Position);
-            }
-
-            foreach (UnitDeployment deployment in catalog.GetDeployments(catalog.MapIds[0]))
-            {
-                Place(catalog, deployment.UnitTypeId, deployment.Position, deployment.OwnerId, OwnerColor(deployment.OwnerId));
-            }
+            _colors[placed.Id] = OwnerColor(placed.OwnerId);
         }
 
+        _stanceReady = false;
         _selectedUnitId = _match.Units.Count > 0 ? _match.Units[0].Id : null;
         _selectedTile = _selectedUnitId is EntityId selectedId ? _match.FindUnit(selectedId)?.Position : null;
         _hex = new HexRenderer(context.Resources, HexSize);
@@ -137,7 +130,24 @@ public sealed class BattlefieldTestScene : IScene
         ArgumentNullException.ThrowIfNull(gameTime);
         UpdateCamera(gameTime);
         UpdatePointer();
-        if (_context.Input.IsKeyPressed(Keys.Enter))
+        if (_context.Input.IsKeyPressed(Keys.O))
+        {
+            _session.EnemyAuto = !_session.EnemyAuto;
+        }
+
+        if (_context.Input.IsKeyPressed(Keys.I))
+        {
+            _session.CampaignAuto = !_session.CampaignAuto;
+            _session.ReleasePace();
+        }
+
+        double elapsed = gameTime.ElapsedGameTime.TotalSeconds;
+        bool closed = UpdateActionWindow(elapsed);
+        if (_session.TryStepAutomated(elapsed))
+        {
+            ManageAutomatedSide();
+        }
+        else if (!closed && _context.Input.IsKeyPressed(Keys.Enter))
         {
             _match.TryAdvancePhase();
             _skillIndex = -1;
@@ -195,20 +205,6 @@ public sealed class BattlefieldTestScene : IScene
         finally
         {
             sprites.End();
-        }
-    }
-
-    private void Place(ContentCatalog catalog, string unitTypeId, HexCoord position, int ownerId, Color color)
-    {
-        if (!catalog.UnitTypeIds.Contains(unitTypeId))
-        {
-            return;
-        }
-
-        Unit unit = catalog.CreateUnit(unitTypeId, _ids.Next(), ownerId);
-        if (_match.TryPlaceUnit(unit, position, catalog.GetUnitEffects(unitTypeId)))
-        {
-            _colors[unit.Id] = color;
         }
     }
 
@@ -300,12 +296,12 @@ public sealed class BattlefieldTestScene : IScene
 
             _selectedTile = selected;
             Unit? seen = _match.FindUnitAt(selected);
-            _selectedUnitId = seen is not null && _match.IsVisibleTo(seen.Id, _match.ActivePlayerIndex) ? seen.Id : null;
+            _selectedUnitId = seen is not null && BattlefieldCommands.IsPlayerUnit(_match, seen) ? seen.Id : null;
             _skillIndex = -1;
         }
     }
 
-    /// <summary>Strikes the unit on the target, or destroys an enemy supply building.</summary>
+    /// <summary>Strikes the unit on the target, or destroys an enemy building.</summary>
     private bool ResolveAttack(EntityId attackerId, EntityId targetId)
     {
         if (_match.FindUnit(targetId) is not null)
@@ -343,16 +339,157 @@ public sealed class BattlefieldTestScene : IScene
         return OwnerColors[Math.Abs(ownerId) % OwnerColors.Length];
     }
 
+    /// <summary>
+    /// The multiplayer action window. Start opens it, and Enter or the clock closes it.
+    /// Campaign play has no clock. An automated side does not wait one out.
+    /// </summary>
+    private bool UpdateActionWindow(double elapsedSeconds)
+    {
+        if (!MultiplayerWindow())
+        {
+            return false;
+        }
+
+        if (_match.Phase == TurnPhase.Start)
+        {
+            _match.TryAdvancePhase();
+        }
+
+        if (_match.Phase != TurnPhase.Action)
+        {
+            return false;
+        }
+
+        if (_windowTurn != _match.TurnNumber || _windowSide != _match.ActiveSide)
+        {
+            _windowTurn = _match.TurnNumber;
+            _windowSide = _match.ActiveSide;
+            _actionSeconds = _match.Rules.ActionWindowSeconds;
+        }
+        else
+        {
+            _actionSeconds -= elapsedSeconds;
+        }
+
+        if (_actionSeconds > 0 && !_context.Input.IsKeyPressed(Keys.Enter))
+        {
+            return false;
+        }
+
+        if (_match.Phase == TurnPhase.Action)
+        {
+            _match.TryAdvancePhase();
+        }
+
+        if (_match.Phase == TurnPhase.End)
+        {
+            _match.TryAdvancePhase();
+        }
+
+        _actionSeconds = 0;
+        _skillIndex = -1;
+        return true;
+    }
+
+    private bool MultiplayerWindow()
+    {
+        return _session.Multiplayer
+            && !_session.CampaignAuto
+            && !_match.IsComplete
+            && !_session.ActiveSideIsAutomated;
+    }
+
     private void RefreshHud()
     {
+        string mode = _session.Multiplayer
+            ? "MULTIPLAYER"
+            : _session.CampaignAuto ? "CAMPAIGN" : _session.EnemyAuto ? "ENEMY AUTO" : "MANUAL";
+        string stance = StanceLabel();
+        string clock = MultiplayerWindow() && _match.Phase == TurnPhase.Action
+            ? $"   {Math.Max(0, (int)Math.Ceiling(_actionSeconds))}s"
+            : "";
         string phaseLine = _match.IsComplete
-            ? "MATCH COMPLETE"
-            : $"TURN {_match.TurnNumber}   PLAYER {_match.ActivePlayerIndex + 1}   {_match.Phase}";
+            ? $"MATCH COMPLETE   {Outcome()}   {mode}"
+            : $"TURN {_match.TurnNumber}   SIDE {_match.ActiveSide + 1}{clock}   {_match.Phase}   {mode}{stance}";
 
         string subject = DescribeSelection();
-        string notice = _loadError is null ? phaseLine : Trim(_loadError, 64);
-        _details.Text = $"{_match.Map.Name}\n{notice}\n{subject}\n1-9 SKILL   F FINISH   H AMBUSH   CLICK MOVE / ATTACK   ENTER";
-        _details.Foreground = _loadError is null ? Ivory : new Color(214, 164, 122);
+        string notice = _session.LoadError is null ? phaseLine : Trim(_session.LoadError, 64);
+        _details.Text = $"{_match.Map.Name}\n{notice}\n{subject}\n1-9 SKILL  F FINISH  H AMBUSH  O ENEMY  I CAMPAIGN  ESC VILLAGE";
+        _details.Foreground = _session.LoadError is null ? Ivory : new Color(214, 164, 122);
+    }
+
+    /// <summary>The stance label. It is read again only after the field changes.</summary>
+    private string StanceLabel()
+    {
+        if (_match.IsComplete)
+        {
+            return "";
+        }
+
+        int stamp = SituationStamp();
+        if (!_stanceReady || stamp != _stanceStamp)
+        {
+            _stanceReady = true;
+            _stanceStamp = stamp;
+            _stance = "  " + _session.Manager.Look(_match, _match.ActivePlayerIndex).Doctrine.ToString().ToUpperInvariant();
+        }
+
+        return _stance;
+    }
+
+    /// <summary>A fingerprint of the facts the stance reads. An unchanged field keeps the previous label.</summary>
+    private int SituationStamp()
+    {
+        var hash = new HashCode();
+        hash.Add(_match.TurnNumber);
+        hash.Add(_match.Phase);
+        hash.Add(_match.ActivePlayerIndex);
+        foreach (Unit unit in _match.Units)
+        {
+            hash.Add(unit.Id.Value);
+            hash.Add(unit.OwnerId);
+            hash.Add(unit.Position.Q);
+            hash.Add(unit.Position.R);
+            hash.Add(unit.Stats.Health);
+            hash.Add(unit.IsAlive);
+            hash.Add(_match.IsRouting(unit.Id));
+            hash.Add(_match.IsAmbushing(unit.Id));
+            hash.Add(_match.HasAttackAction(unit.Id));
+            hash.Add(_match.GetCombatPreview(unit.Id).Morale);
+        }
+
+        foreach (Building building in _match.Buildings)
+        {
+            hash.Add(building.Id.Value);
+            hash.Add(building.OwnerId);
+            hash.Add(building.Kind);
+            hash.Add(building.Position.Q);
+            hash.Add(building.Position.R);
+        }
+
+        return hash.ToHashCode();
+    }
+
+    private string Outcome()
+    {
+        return _match.Winner is int winner ? $"SIDE {winner + 1}" : "DRAW";
+    }
+
+    /// <summary>
+    /// Player 0 is the human. Enemy auto plays the whole turn of every other owner.
+    /// Campaign auto plays every owner until the match ends.
+    /// </summary>
+    private void ManageAutomatedSide()
+    {
+        _skillIndex = -1;
+        if (_selectedUnitId is EntityId selected && _match.FindUnit(selected) is Unit unit && unit.IsAlive)
+        {
+            _selectedTile = unit.Position;
+        }
+        else
+        {
+            _selectedUnitId = null;
+        }
     }
 
     private string DescribeSelection()
@@ -476,14 +613,70 @@ public sealed class BattlefieldTestScene : IScene
 
         Color color = _colors.TryGetValue(unit.Id, out Color faction) ? faction : Ivory;
         _hex.DrawFill(sprites, unit.Position, color, 0.42f);
+        DrawUnitStats(sprites, unit);
+    }
 
-        if (_pulseTexture is not null && _pulse?.CurrentSource is Rectangle source)
+    /// <summary>Health, attack, and morale drawn on the unit's hex.</summary>
+    private void DrawUnitStats(SpriteRenderer sprites, Unit unit)
+    {
+        StatBreakdown stats = _match.GetStatBreakdown(unit.Id);
+        CombatPreview combat = _match.GetCombatPreview(unit.Id);
+        Vector2 center = _hex.Center(unit.Position);
+        var plate = new Rectangle((int)center.X - 20, (int)center.Y - 18, 40, 34);
+        sprites.DrawRectangle(plate, new Color(12, 16, 20, 210));
+
+        string name = unit.Name.Length <= 3 ? unit.Name : unit.Name[..3];
+        if (_match.IsLead(unit.Id))
         {
-            Vector2 center = _hex.Center(unit.Position);
+            name = "L " + name;
+        }
+
+        DrawCentered(sprites, name, center.X, center.Y - 16f, Ivory, 1);
+        DrawHealthBar(sprites, center, stats.CurrentHp, stats.MaximumHp);
+        DrawCentered(sprites, stats.CurrentHp.ToString(), center.X, center.Y - 4f, Ivory, 1);
+
+        bool routing = _match.IsRouting(unit.Id);
+        bool stunned = MoraleRank.FromTotal(combat.Morale).IsStunned;
+        string detail = routing ? "ROUT" : stunned ? "STUN" : AttackLine(stats.Effective.Damage, combat.Morale);
+        Color detailColor = routing || stunned ? new Color(214, 164, 122) : Ivory;
+        DrawCentered(sprites, detail, center.X, center.Y + 8f, detailColor, 1);
+
+        if (_pulseTexture is not null
+            && _selectedUnitId == unit.Id
+            && _pulse?.CurrentSource is Rectangle source)
+        {
             HexPoint top = HexLayout.Corner(HexSize * 0.62f, 5);
             var badge = new Rectangle((int)(center.X + top.X) - 8, (int)(center.Y + top.Y) - 8, 16, 16);
             sprites.Draw(_pulseTexture, badge, source, Color.White);
         }
+    }
+
+    /// <summary>Effective attack, and the morale total when it is not zero.</summary>
+    private static string AttackLine(int attack, int morale)
+    {
+        return morale == 0 ? $"A{attack}" : $"A{attack} M{morale}";
+    }
+
+    private static void DrawHealthBar(SpriteRenderer sprites, Vector2 center, int current, int maximum)
+    {
+        const int width = 28;
+        int filled = maximum <= 0 || current <= 0 ? 0 : Math.Clamp(Math.Max(1, width * current / maximum), 1, width);
+        float ratio = maximum <= 0 ? 0f : current / (float)maximum;
+        Color fill = ratio > 0.6f ? new Color(120, 168, 112) : ratio > 0.3f ? new Color(196, 163, 90) : new Color(168, 84, 78);
+        var bar = new Rectangle((int)center.X - width / 2, (int)center.Y - 8, width, 3);
+        sprites.DrawRectangle(bar, new Color(40, 44, 50));
+        if (filled > 0)
+        {
+            sprites.DrawRectangle(new Rectangle(bar.X, bar.Y, filled, bar.Height), fill);
+        }
+    }
+
+    private static void DrawCentered(SpriteRenderer sprites, string text, float centerX, float y, Color color, int scale)
+    {
+        int pixel = Math.Max(1, scale);
+        int advance = DebugFont.GlyphWidth * pixel + pixel;
+        int width = text.Length == 0 ? 0 : text.Length * advance - pixel;
+        BitmapText.Draw(sprites, text, new Vector2(centerX - width / 2f, y), color, scale);
     }
 
     private void DrawTileOutline(SpriteRenderer sprites, HexCoord? position, Color color, float thickness)
@@ -548,22 +741,6 @@ public sealed class BattlefieldTestScene : IScene
         }
 
         return context.Resources.CreateTexture("unit-pulse", frame * shades.Length, frame, pixels);
-    }
-
-    private static GameMap CreateFallbackMap()
-    {
-        const int width = 8;
-        const int height = 6;
-        var tiles = new List<MapTile>(width * height);
-        for (int y = 0; y < height; y++)
-        {
-            for (int x = 0; x < width; x++)
-            {
-                tiles.Add(new MapTile(HexCoord.FromOddR(x, y), TerrainType.Plain, 1));
-            }
-        }
-
-        return new GameMap("fallback", "Test Field", width, height, tiles);
     }
 
     private static string Trim(string value, int max)

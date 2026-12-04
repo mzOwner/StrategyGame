@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Strategy.Ai\Strategy.Ai.csproj" />
     <ProjectReference Include="..\..\src\Strategy.Core\Strategy.Core.csproj" />
     <ProjectReference Include="..\..\src\Strategy.Content\Strategy.Content.csproj" />
     <ProjectReference Include="..\..\src\Strategy.Engine\Strategy.Engine.csproj" />

@@ -28,6 +28,7 @@
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6.1" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Strategy.Ai\Strategy.Ai.csproj" />
     <ProjectReference Include="..\Strategy.Core\Strategy.Core.csproj" />
     <ProjectReference Include="..\Strategy.Content\Strategy.Content.csproj" />
     <ProjectReference Include="..\Strategy.Engine\Strategy.Engine.csproj" />

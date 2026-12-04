@@ -106,16 +106,34 @@ public class AmbushTests
         Assert.False(match.TryUseSkill(quarry.Id, "spot", hunter.Id));
         AdvanceToPlayer(match, quarry.OwnerId, TurnPhase.Action);
 
-        BattlefieldAction click = BattlefieldCommands.Interpret(match, quarry.Id, skillIndex: -1, hunter.Position);
-        Assert.Equal(BattlefieldVerb.Move, click.Verb);
-        Assert.Equal(quarry.Id, click.ActorId);
-        Assert.Null(click.TargetId);
+        BattlefieldAction enemyClick = BattlefieldCommands.Interpret(match, quarry.Id, skillIndex: -1, hunter.Position);
+        Assert.Equal(BattlefieldVerb.Select, enemyClick.Verb);
 
         AdvanceToPlayer(match, quarry.OwnerId, TurnPhase.End);
         Assert.True(match.TryAdvancePhase());
 
         Assert.Equal(health, hunter.Stats.Health);
         Assert.True(match.IsAmbushing(hunter.Id));
+    }
+
+    [Fact]
+    public void Click_OnAHiddenEnemy_OffersAMove()
+    {
+        Match match = CreateMatch();
+        Unit player = CreateUnit(1, ownerId: 0, movement: 3);
+        Unit hidden = CreateUnit(2, ownerId: 1);
+        HexCoord cover = HexCoord.FromOddR(1, 0);
+        Assert.True(match.TryPlaceUnit(hidden, cover));
+        Assert.True(match.TryPlaceUnit(player, HexCoord.FromOddR(2, 0)));
+        AdvanceToPlayer(match, hidden.OwnerId, TurnPhase.Action);
+        Assert.True(match.TryEnterAmbush(hidden.Id));
+        AdvanceToPlayer(match, player.OwnerId, TurnPhase.Action);
+
+        BattlefieldAction click = BattlefieldCommands.Interpret(match, player.Id, skillIndex: -1, cover);
+
+        Assert.Equal(BattlefieldVerb.Move, click.Verb);
+        Assert.Equal(player.Id, click.ActorId);
+        Assert.Null(click.TargetId);
     }
 
     [Fact]
