@@ -5,6 +5,7 @@ using Strategy.Core.Items;
 using Strategy.Core.Maps;
 using Strategy.Core.Skills;
 using Strategy.Core.Stats;
+using Strategy.Core.Units;
 
 namespace Strategy.Content;
 
@@ -53,29 +54,65 @@ internal sealed class UnitRecord
 
     public string Name { get; init; } = string.Empty;
 
-    public int MaxHealth { get; init; }
+    public UnitClass? Class { get; init; }
 
-    public int Attack { get; init; }
+    public int? MaxHealth { get; init; }
 
-    public int Defense { get; init; }
+    public int? Attack { get; init; }
 
-    public int Movement { get; init; }
+    public int? Defense { get; init; }
 
-    public int Range { get; init; }
+    public int? Movement { get; init; }
 
-    public int Accuracy { get; init; }
+    public int? MinimumRange { get; init; }
 
-    public int Evasion { get; init; }
+    public int? MaximumRange { get; init; }
 
-    public int Critical { get; init; }
+    public int? Accuracy { get; init; }
+
+    public int? Evasion { get; init; }
+
+    public int? Critical { get; init; }
 
     public int Mental { get; init; }
+
+    public GrowthRecord? Growth { get; init; }
 
     public List<string> Skills { get; init; } = [];
 
     public List<string> Items { get; init; } = [];
 
     public List<EffectRecord> Effects { get; init; } = [];
+}
+
+internal sealed class GrowthRecord
+{
+    public decimal? Health { get; init; }
+
+    public decimal? Attack { get; init; }
+
+    public decimal? Defense { get; init; }
+
+    public decimal? Accuracy { get; init; }
+
+    public decimal? Evasion { get; init; }
+
+    public decimal? Critical { get; init; }
+}
+
+internal sealed class GrowthExponentRecord
+{
+    public decimal Health { get; init; }
+
+    public decimal Attack { get; init; }
+
+    public decimal Defense { get; init; }
+
+    public decimal Accuracy { get; init; }
+
+    public decimal Evasion { get; init; }
+
+    public decimal Critical { get; init; }
 }
 
 internal sealed class ItemRecord

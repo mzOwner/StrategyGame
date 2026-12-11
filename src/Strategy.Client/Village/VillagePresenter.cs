@@ -1,3 +1,4 @@
+using Strategy.Content;
 using Strategy.Core.Entities;
 using Strategy.Core.Items;
 using Strategy.Core.Units;
@@ -234,9 +235,10 @@ public sealed class VillagePresenter : IVillageBoard
         {
             bool market = id == "market";
             int figures = 0;
-            if (village is not null && village.Rules.FindStructure(id)?.UnitTypeId is string unitTypeId)
+            if (village is not null && village.Rules.FindStructure(id)?.UnitTypeId is string unitClass)
             {
-                figures = village.UnitsAtHome.Count(unit => unit.UnitTypeId == unitTypeId);
+                figures = village.UnitsAtHome.Count(unit =>
+                    string.Equals(village.Rules.ClassOf(unit.UnitTypeId), unitClass, StringComparison.Ordinal));
             }
 
             plots.Add(new VillagePlotState(
@@ -250,7 +252,7 @@ public sealed class VillagePresenter : IVillageBoard
         return plots;
     }
 
-    private static void Fill(Village village, string id, List<VillageAction> actions)
+    private void Fill(Village village, string id, List<VillageAction> actions)
     {
         if (id == "market")
         {
@@ -283,9 +285,17 @@ public sealed class VillagePresenter : IVillageBoard
         }
 
         bool standing = Standing(village, id);
-        if (standing && definition.UnitTypeId is string unitTypeId)
+        if (standing && definition.UnitTypeId is string unitClass && _home.Catalog is ContentCatalog catalog)
         {
-            actions.Add(new VillageAction($"recruit:{unitTypeId}", "RECRUIT"));
+            foreach (RecruitOffer offer in village.Rules.Recruits)
+            {
+                if (!string.Equals(offer.UnitClassId, unitClass, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                actions.Add(new VillageAction($"recruit:{offer.UnitTypeId}", catalog.GetUnitName(offer.UnitTypeId).ToUpperInvariant()));
+            }
         }
 
         if (standing && definition.Role == StructureRole.CommandHall)

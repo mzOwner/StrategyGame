@@ -1,28 +1,28 @@
 {
-  "id": "infantry",
-  "name": "Infantry",
-  "maxHealth": 100,
-  "attack": 24,
+  "id": "siege",
+  "name": "Siege Weapon",
+  "class": "Siege",
+  "maxHealth": 130,
+  "attack": 34,
   "defense": 8,
-  "movement": 3,
-  "range": 1,
+  "movement": 45,
   "accuracy": 0,
   "evasion": 0,
   "critical": 0,
   "mental": 0,
   "skills": ["strike", "brace", "aid"],
-  "items": ["short-sword", "leather-armor"],
+  "items": ["ram"],
   "effects": [
     {
-      "id": "formation",
-      "name": "Formation",
-      "kind": "Mitigation",
+      "id": "bombard",
+      "name": "Bombard",
+      "kind": "Passive",
       "trigger": "None",
-      "magnitude": 4,
+      "magnitude": 2,
       "durationTurns": 999,
       "activationTrigger": "RoundEnd",
       "magnitudePerRank": 1,
-      "maxRank": 5
+      "maxRank": 3
     }
   ]
 }

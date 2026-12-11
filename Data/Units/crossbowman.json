@@ -1,0 +1,15 @@
+{
+  "id": "crossbowman",
+  "name": "Crossbowmen",
+  "class": "Archer",
+  "maxHealth": 86,
+  "attack": 29,
+  "defense": 17,
+  "accuracy": 56,
+  "evasion": 14,
+  "critical": 49,
+  "movement": 60,
+  "minimumRange": 1,
+  "maximumRange": 3,
+  "growth": { "health": 0.1514, "attack": 0.1150, "defense": 0.1374, "accuracy": 0.1895, "evasion": 0.2298, "critical": 0.0268 }
+}

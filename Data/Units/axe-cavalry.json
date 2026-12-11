@@ -1,0 +1,15 @@
+{
+  "id": "axe-cavalry",
+  "name": "Axe Cavalry",
+  "class": "Cavalry",
+  "maxHealth": 98,
+  "attack": 35,
+  "defense": 18,
+  "accuracy": 48,
+  "evasion": 25,
+  "critical": 54,
+  "movement": 80,
+  "minimumRange": 1,
+  "maximumRange": 1,
+  "growth": { "health": 0.1447, "attack": 0.0991, "defense": 0.1358, "accuracy": 0.1184, "evasion": 0.2076, "critical": 0.0523 }
+}

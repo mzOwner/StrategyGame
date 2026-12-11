@@ -18,7 +18,7 @@ internal static class ExchangeJudge
         Blow best = default;
         foreach (Unit enemy in reading.Hostile ?? BattleRoster.VisibleEnemies(match, unit.OwnerId))
         {
-            if (!allow(enemy) || !MovementRules.IsWithinRange(from, enemy.Position, unit.Stats.Range))
+            if (!allow(enemy) || !MovementRules.IsWithinRange(from, enemy.Position, unit.Stats.MinimumRange, unit.Stats.Range))
             {
                 continue;
             }
@@ -65,7 +65,18 @@ internal static class ExchangeJudge
             defender.Accuracy,
             defender.Evasion,
             defender.Critical);
-        return CombatFormulas.Exchange(strike, wall, match.Rules.MinimumDamage).FinalDamage;
+        int normal = CombatFormulas.Exchange(strike, wall, match.Rules.MinimumDamage, criticalRoll: 99).FinalDamage;
+        int critical = CombatFormulas.Exchange(strike, wall, match.Rules.MinimumDamage, criticalRoll: 0).FinalDamage;
+        int critChance = CombatFormulas.CriticalPercent(strike.Critical, wall.Critical);
+        long mixed = (long)normal * (100 - critChance) + (long)critical * critChance;
+        int onHit = (int)(mixed / 100);
+        int hitChance = CombatFormulas.HitPercent(strike.Accuracy, wall.Evasion);
+        if (hitChance >= 100)
+        {
+            return onHit;
+        }
+
+        return (int)((long)onHit * hitChance / 100);
     }
 
     private static Blow Measure(Match match, Unit unit, Unit enemy, HexCoord from, int percent, PositionReading reading)
@@ -129,6 +140,6 @@ internal static class ExchangeJudge
             }
         }
 
-        return MovementRules.IsWithinRange(defender.Position, from, defender.Stats.Range);
+        return MovementRules.IsWithinRange(defender.Position, from, defender.Stats.MinimumRange, defender.Stats.Range);
     }
 }

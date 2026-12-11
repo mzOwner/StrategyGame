@@ -1,0 +1,15 @@
+{
+  "id": "axe-infantry",
+  "name": "Axemen",
+  "class": "Infantry",
+  "maxHealth": 110,
+  "attack": 37,
+  "defense": 22,
+  "accuracy": 49,
+  "evasion": 21,
+  "critical": 52,
+  "movement": 65,
+  "minimumRange": 1,
+  "maximumRange": 1,
+  "growth": { "health": 0.1323, "attack": 0.0960, "defense": 0.1161, "accuracy": 0.1107, "evasion": 0.2426, "critical": 0.0327 }
+}

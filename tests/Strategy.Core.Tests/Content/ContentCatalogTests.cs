@@ -4,6 +4,7 @@ using Strategy.Core.Entities;
 using Strategy.Core.Items;
 using Strategy.Core.Maps;
 using Strategy.Core.Rules;
+using Strategy.Core.Sessions;
 using Strategy.Core.Skills;
 using Strategy.Core.Units;
 using Strategy.Core.Villages;
@@ -18,7 +19,7 @@ public class ContentCatalogTests
         string dataDirectory = Path.Combine(AppContext.BaseDirectory, "Data");
 
         ContentCatalog catalog = ContentCatalog.Load(dataDirectory);
-        Unit infantry = catalog.CreateUnit("infantry", new EntityId(1), ownerId: 0);
+        Unit infantry = catalog.CreateUnit("heavy-infantry", new EntityId(1), ownerId: 0);
         GameMap map = catalog.CreateMap("open-plains");
 
         Assert.Equal(2, catalog.Rules.MaxPlayers);
@@ -27,11 +28,28 @@ public class ContentCatalogTests
         Assert.Equal(5, catalog.Rules.HealthRecoveryPercent);
         Assert.Equal(30, catalog.Rules.ActionWindowSeconds);
         Assert.Equal(20, catalog.Rules.EnemyAdjacentMovementCost);
-        Assert.Equal("Infantry", infantry.Name);
+        Assert.Equal(23, catalog.UnitTypeIds.Count);
+        Assert.Equal("Heavy Infantry", infantry.Name);
+        Assert.Equal(UnitClass.Infantry, infantry.Class);
+        Assert.Equal(UnitClass.Archer, catalog.GetUnitClass("female-warriors"));
+        Assert.Equal(UnitClass.Cavalry, catalog.GetUnitClass("secretary-cavalry"));
+        Assert.Equal(UnitClass.Siege, catalog.GetUnitClass("dragon"));
         Assert.Equal(0, infantry.Stats.Mental);
-        Assert.Equal(0, infantry.Stats.Accuracy);
-        Assert.Equal(0, infantry.Stats.Evasion);
-        Assert.Equal(0, infantry.Stats.Critical);
+        Assert.Equal(209, infantry.Stats.MaxHealth);
+        Assert.Equal(16, infantry.Stats.Attack);
+        Assert.Equal(34, infantry.Stats.Defense);
+        Assert.Equal(52, infantry.Stats.Accuracy);
+        Assert.Equal(15, infantry.Stats.Evasion);
+        Assert.Equal(47, infantry.Stats.Critical);
+        Assert.Equal(55, infantry.Stats.Movement);
+        Assert.Equal(1, infantry.Stats.MinimumRange);
+        Assert.Equal(1, infantry.Stats.Range);
+        Assert.Equal(2.40m, catalog.Growth.Health);
+        Assert.Equal(2.20m, catalog.Growth.Attack);
+        Assert.Equal(2.10m, catalog.Growth.Defense);
+        Assert.Equal(1.80m, catalog.Growth.Accuracy);
+        Assert.Equal(1.80m, catalog.Growth.Evasion);
+        Assert.Equal(1.90m, catalog.Growth.Critical);
         Assert.Equal(6, infantry.AttackBonus);
         Assert.Equal(3, infantry.DefenseBonus);
         Assert.Equal(3, infantry.Skills.Count);
@@ -61,8 +79,33 @@ public class ContentCatalogTests
         Assert.True(map.GetTile(HexCoord.FromOddR(8, 1)).Passable);
         Assert.Equal(GameRules.TurnCap, map.GetTile(HexCoord.FromOddR(8, 1)).MovementCost);
         Assert.Equal(GameRules.TurnCap, catalog.Terrain.Get(TerrainType.Mountain).MovementCost);
-        Assert.Equal(GameRules.TurnCap, catalog.GetUnitEffects("infantry").Single(effect => effect.Id == "formation").DurationTurns);
-        Assert.Equal(GameRules.TurnCap, catalog.GetUnitEffects("cavalry").Single(effect => effect.Id == "momentum").DurationTurns);
+        Assert.Equal(GameRules.TurnCap, catalog.GetUnitEffects("heavy-infantry").Single(effect => effect.Id == "formation").DurationTurns);
+        Assert.Equal(GameRules.TurnCap, catalog.GetUnitEffects("light-cavalry").Single(effect => effect.Id == "momentum").DurationTurns);
+        Unit scout = catalog.CreateUnit("scout-infantry", new EntityId(2), ownerId: 0);
+        Assert.Equal(73, scout.Stats.MaxHealth);
+        Assert.Equal(30, scout.Stats.Attack);
+        Assert.Equal(70, scout.Stats.Movement);
+        Assert.Equal(1, scout.Stats.MinimumRange);
+        Assert.Equal(1, scout.Stats.Range);
+        Unit light = catalog.CreateUnit("light-infantry", new EntityId(3), ownerId: 0, level: 3);
+        Assert.Equal(UnitRank.Recruit, light.Rank);
+        Assert.Equal(208, light.Stats.MaxHealth);
+        Assert.Equal(70, light.Stats.Movement);
+        Unit forest = catalog.CreateUnit("forest-archers", new EntityId(4), ownerId: 0, level: 15);
+        Unit naval = catalog.CreateUnit("naval-archers", new EntityId(5), ownerId: 0, level: 15);
+        Assert.Equal(forest.Stats.MaxHealth, naval.Stats.MaxHealth);
+        Assert.Equal(forest.Stats.Attack, naval.Stats.Attack);
+        Assert.Equal(forest.Stats.Defense, naval.Stats.Defense);
+        Assert.Equal(forest.Stats.Accuracy, naval.Stats.Accuracy);
+        Assert.Equal(forest.Stats.Evasion, naval.Stats.Evasion);
+        Assert.Equal(forest.Stats.Critical, naval.Stats.Critical);
+        Assert.Equal(forest.Stats.Movement, naval.Stats.Movement);
+        Assert.Equal(forest.Stats.MinimumRange, naval.Stats.MinimumRange);
+        Assert.Equal(forest.Stats.Range, naval.Stats.Range);
+        Assert.Contains("volley", catalog.GetUnitEffects("naval-archers").Select(effect => effect.Id));
+        Assert.Contains("naval", catalog.GetUnitEffects("naval-archers").Select(effect => effect.Id));
+        Assert.DoesNotContain("naval", catalog.GetUnitEffects("forest-archers").Select(effect => effect.Id));
+        Assert.Contains("bombard", catalog.GetUnitEffects("dragon").Select(effect => effect.Id));
         Assert.Equal(TerrainType.Plain, map.GetTile(HexCoord.FromOddR(0, 0)).Terrain);
         Assert.True(map.GetTile(HexCoord.FromOddR(0, 0)).Passable);
         Assert.Equal(4, catalog.Terrain.Get(TerrainType.Hill).OccupiedModifier.OutgoingDamage);
@@ -78,18 +121,210 @@ public class ContentCatalogTests
         Assert.Equal(2, catalog.Terrain.Get(TerrainType.Water).NavalModifier.Morale);
         Assert.Equal(2, catalog.Terrain.Get(TerrainType.Water).MaxHexDistance);
         Assert.Equal(0, catalog.Terrain.Get(TerrainType.Plain).OccupiedModifier.OutgoingDamage);
-        Assert.Contains("formation", catalog.GetUnitEffects("infantry").Select(effect => effect.Id));
+        Assert.Contains("formation", catalog.GetUnitEffects("heavy-infantry").Select(effect => effect.Id));
         Assert.Equal("diamond", catalog.VillageRules.SpecialId);
         Assert.Equal(StockKind.Special, catalog.VillageRules.FindStock("diamond")!.Kind);
         IReadOnlyList<UnitDeployment> deployments = catalog.GetDeployments("open-plains");
         Assert.Equal(3, deployments.Count);
         Assert.Equal(2, deployments.Count(deployment => deployment.OwnerId == 0));
-        Assert.Contains(deployments, deployment => deployment.UnitTypeId == "cavalry" && deployment.OwnerId == 1);
+        Assert.Contains(deployments, deployment => deployment.UnitTypeId == "light-cavalry" && deployment.OwnerId == 1);
         IReadOnlyList<BuildingPlacement> buildings = catalog.GetBuildings("open-plains");
         Assert.Equal(2, buildings.Count(building => building.Kind == BuildingKind.Base));
         Assert.Contains(buildings, building => building.Kind == BuildingKind.Tower && building.OwnerId == 0);
         Assert.Contains(buildings, building => building.Kind == BuildingKind.Wall && building.OwnerId == 0);
         Assert.Contains(buildings, building => building.Kind == BuildingKind.Supply && building.OwnerId == 1);
+    }
+
+    [Fact]
+    public void Load_SampleData_GivesEachTypeItsAttackBand()
+    {
+        ContentCatalog catalog = ContentCatalog.Load(Path.Combine(AppContext.BaseDirectory, "Data"));
+        (string Id, int Minimum, int Maximum)[] bands =
+        [
+            ("light-infantry", 1, 1),
+            ("heavy-infantry", 1, 1),
+            ("spear-infantry", 1, 1),
+            ("axe-infantry", 1, 1),
+            ("supply-infantry", 1, 1),
+            ("scout-infantry", 1, 1),
+            ("warrior", 1, 1),
+            ("light-archers", 1, 2),
+            ("forest-archers", 1, 2),
+            ("naval-archers", 1, 2),
+            ("crossbowman", 1, 3),
+            ("cavalry-archers", 1, 2),
+            ("female-warriors", 1, 2),
+            ("light-cavalry", 1, 1),
+            ("axe-cavalry", 1, 1),
+            ("heavy-cavalry", 1, 1),
+            ("spear-cavalry", 1, 1),
+            ("tiger-cavalry", 1, 1),
+            ("secretary-cavalry", 1, 1),
+            ("ram", 1, 1),
+            ("ballista", 2, 2),
+            ("catapult", 2, 3),
+            ("dragon", 2, 2)
+        ];
+
+        Assert.Equal(catalog.UnitTypeIds.Count, bands.Length);
+        foreach ((string id, int minimum, int maximum) in bands)
+        {
+            Unit unit = catalog.CreateUnit(id, new EntityId(1), ownerId: 0);
+            Assert.Equal(minimum, unit.Stats.MinimumRange);
+            Assert.Equal(maximum, unit.Stats.Range);
+        }
+
+        Match match = OpenRow();
+        Unit ballista = catalog.CreateUnit("ballista", new EntityId(1), ownerId: 0);
+        Assert.True(match.TryPlaceUnit(ballista, HexCoord.FromOddR(0, 0)));
+        Assert.False(match.IsWithinAttackRange(ballista.Id, HexCoord.FromOddR(0, 0)));
+        Assert.False(match.IsWithinAttackRange(ballista.Id, HexCoord.FromOddR(1, 0)));
+        Assert.True(match.IsWithinAttackRange(ballista.Id, HexCoord.FromOddR(2, 0)));
+        Assert.False(match.IsWithinAttackRange(ballista.Id, HexCoord.FromOddR(3, 0)));
+
+        match = OpenRow();
+        Unit catapult = catalog.CreateUnit("catapult", new EntityId(2), ownerId: 0);
+        Assert.True(match.TryPlaceUnit(catapult, HexCoord.FromOddR(0, 0)));
+        Assert.False(match.IsWithinAttackRange(catapult.Id, HexCoord.FromOddR(1, 0)));
+        Assert.True(match.IsWithinAttackRange(catapult.Id, HexCoord.FromOddR(2, 0)));
+        Assert.True(match.IsWithinAttackRange(catapult.Id, HexCoord.FromOddR(3, 0)));
+        Assert.False(match.IsWithinAttackRange(catapult.Id, HexCoord.FromOddR(4, 0)));
+
+        match = OpenRow();
+        Unit crossbow = catalog.CreateUnit("crossbowman", new EntityId(3), ownerId: 0);
+        Assert.True(match.TryPlaceUnit(crossbow, HexCoord.FromOddR(0, 0)));
+        Assert.False(match.IsWithinAttackRange(crossbow.Id, HexCoord.FromOddR(0, 0)));
+        Assert.True(match.IsWithinAttackRange(crossbow.Id, HexCoord.FromOddR(1, 0)));
+        Assert.True(match.IsWithinAttackRange(crossbow.Id, HexCoord.FromOddR(3, 0)));
+        Assert.False(match.IsWithinAttackRange(crossbow.Id, HexCoord.FromOddR(4, 0)));
+    }
+
+    [Fact]
+    public void CreateUnit_AppliesTheSameRankPercentAtEveryLevel()
+    {
+        ContentCatalog catalog = ContentCatalog.Load(Path.Combine(AppContext.BaseDirectory, "Data"));
+        Unit recruit = catalog.CreateUnit("light-infantry", new EntityId(1), ownerId: 0);
+        Unit veteran = catalog.CreateUnit("light-infantry", new EntityId(2), ownerId: 0, rank: UnitRank.Veteran);
+        Unit legend = catalog.CreateUnit("light-infantry", new EntityId(3), ownerId: 0, rank: UnitRank.Legend);
+        Unit recruitAt15 = catalog.CreateUnit("light-infantry", new EntityId(4), ownerId: 0, level: 15);
+        Unit veteranAt15 = catalog.CreateUnit("light-infantry", new EntityId(5), ownerId: 0, level: 15, rank: UnitRank.Veteran);
+        Unit legendAt15 = catalog.CreateUnit("light-infantry", new EntityId(6), ownerId: 0, level: 15, rank: UnitRank.Legend);
+
+        Assert.Equal(148, veteran.Stats.MaxHealth);
+        Assert.Equal(32, veteran.Stats.Attack);
+        Assert.Equal(30, veteran.Stats.Defense);
+        Assert.Equal(57, veteran.Stats.Accuracy);
+        Assert.Equal(35, veteran.Stats.Evasion);
+        Assert.Equal(56, veteran.Stats.Critical);
+        Assert.Equal(216, legend.Stats.MaxHealth);
+        Assert.Equal(9656, veteranAt15.Stats.MaxHealth);
+        Assert.Equal(14060, legendAt15.Stats.MaxHealth);
+        Assert.Equal(UnitRanks.Apply(recruit.Stats.MaxHealth, UnitRank.Veteran), veteran.Stats.MaxHealth);
+        Assert.Equal(UnitRanks.Apply(recruitAt15.Stats.Attack, UnitRank.Legend), legendAt15.Stats.Attack);
+        Assert.Equal(recruit.Stats.Movement, veteran.Stats.Movement);
+        Assert.Equal(recruit.Stats.Movement, legendAt15.Stats.Movement);
+        Assert.Equal(recruit.Stats.MinimumRange, legend.Stats.MinimumRange);
+        Assert.Equal(recruit.Stats.Range, legendAt15.Stats.Range);
+        Assert.Equal(0, legend.Stats.Mental);
+    }
+
+    [Fact]
+    public void Load_SampleData_SpendsMovementOnTileCosts()
+    {
+        ContentCatalog catalog = ContentCatalog.Load(Path.Combine(AppContext.BaseDirectory, "Data"));
+        Assert.Equal(20, catalog.Terrain.Get(TerrainType.Plain).MovementCost);
+        Assert.Equal(20, catalog.Terrain.Get(TerrainType.Water).MovementCost);
+        Assert.Equal(40, catalog.Terrain.Get(TerrainType.Forest).MovementCost);
+        Assert.Equal(40, catalog.Terrain.Get(TerrainType.Hill).MovementCost);
+
+        foreach (string id in catalog.UnitTypeIds)
+        {
+            Unit at1 = catalog.CreateUnit(id, new EntityId(1), ownerId: 0);
+            Unit at15 = catalog.CreateUnit(id, new EntityId(2), ownerId: 0, level: 15);
+            Assert.InRange(at1.Stats.Movement, 55, 80);
+            Assert.Equal(0, at1.Stats.Movement % 5);
+            Assert.Equal(at1.Stats.Movement, at15.Stats.Movement);
+            Assert.Equal(at1.Stats.MinimumRange, at15.Stats.MinimumRange);
+            Assert.Equal(at1.Stats.Range, at15.Stats.Range);
+        }
+
+        Match plains = March(catalog, TerrainType.Plain, 5);
+        Unit light = catalog.CreateUnit("light-infantry", new EntityId(1), ownerId: 0);
+        Assert.Equal(70, light.Stats.Movement);
+        Assert.True(plains.TryPlaceUnit(light, HexCoord.FromOddR(0, 0)));
+        Assert.Equal(70, plains.GetRemainingMovement(light.Id));
+        Assert.Equal(20, plains.GetEntryCost(light.Id, HexCoord.FromOddR(1, 0)));
+        Assert.Contains(HexCoord.FromOddR(3, 0), plains.GetReachableTiles(light.Id));
+        Assert.DoesNotContain(HexCoord.FromOddR(4, 0), plains.GetReachableTiles(light.Id));
+        Assert.True(plains.TryMoveUnit(light.Id, HexCoord.FromOddR(3, 0)));
+        Assert.Equal(10, plains.GetRemainingMovement(light.Id));
+
+        Match forest = March(catalog, TerrainType.Forest, 3);
+        Unit scout = catalog.CreateUnit("scout-infantry", new EntityId(2), ownerId: 0);
+        Assert.Equal(70, scout.Stats.Movement);
+        Assert.True(forest.TryPlaceUnit(scout, HexCoord.FromOddR(0, 0)));
+        Assert.Equal(40, forest.GetEntryCost(scout.Id, HexCoord.FromOddR(1, 0)));
+        Assert.Contains(HexCoord.FromOddR(1, 0), forest.GetReachableTiles(scout.Id));
+        Assert.DoesNotContain(HexCoord.FromOddR(2, 0), forest.GetReachableTiles(scout.Id));
+        Assert.True(forest.TryMoveUnit(scout.Id, HexCoord.FromOddR(1, 0)));
+        Assert.Equal(30, forest.GetRemainingMovement(scout.Id));
+
+        var threatened = new List<MapTile>
+        {
+            new(HexCoord.FromOddR(0, 0), TerrainType.Plain, 20),
+            new(HexCoord.FromOddR(1, 0), TerrainType.Plain, 20),
+            new(HexCoord.FromOddR(2, 0), TerrainType.Plain, 20)
+        };
+        Match beside = new(catalog.Rules, new GameMap("beside", "Beside", 3, 1, threatened), catalog.Terrain);
+        Unit ram = catalog.CreateUnit("ram", new EntityId(3), ownerId: 0);
+        Unit enemy = catalog.CreateUnit("heavy-infantry", new EntityId(4), ownerId: 1);
+        Assert.Equal(55, ram.Stats.Movement);
+        Assert.True(beside.TryPlaceUnit(ram, HexCoord.FromOddR(0, 0)));
+        Assert.True(beside.TryPlaceUnit(enemy, HexCoord.FromOddR(2, 0)));
+        Assert.Equal(40, beside.GetEntryCost(ram.Id, HexCoord.FromOddR(1, 0)));
+        Assert.Contains(HexCoord.FromOddR(1, 0), beside.GetReachableTiles(ram.Id));
+        Assert.True(beside.TryMoveUnit(ram.Id, HexCoord.FromOddR(1, 0)));
+        Assert.Equal(15, beside.GetRemainingMovement(ram.Id));
+    }
+
+    [Fact]
+    public void Load_SampleData_LetsNavalArchersCrossWater()
+    {
+        ContentCatalog catalog = ContentCatalog.Load(Path.Combine(AppContext.BaseDirectory, "Data"));
+        Match forestMatch = March(catalog, TerrainType.Water, 5);
+        Unit forest = catalog.CreateUnit("forest-archers", new EntityId(1), ownerId: 0);
+        Assert.True(forestMatch.TryPlaceUnit(forest, HexCoord.FromOddR(0, 0), catalog.GetUnitEffects("forest-archers")));
+        Assert.Contains(HexCoord.FromOddR(2, 0), forestMatch.GetReachableTiles(forest.Id));
+        Assert.DoesNotContain(HexCoord.FromOddR(3, 0), forestMatch.GetReachableTiles(forest.Id));
+
+        Match navalMatch = March(catalog, TerrainType.Water, 5);
+        Unit naval = catalog.CreateUnit("naval-archers", new EntityId(2), ownerId: 0);
+        Assert.True(navalMatch.TryPlaceUnit(naval, HexCoord.FromOddR(0, 0), catalog.GetUnitEffects("naval-archers")));
+        Assert.Contains(HexCoord.FromOddR(3, 0), navalMatch.GetReachableTiles(naval.Id));
+        Assert.DoesNotContain(HexCoord.FromOddR(4, 0), navalMatch.GetReachableTiles(naval.Id));
+    }
+
+    private static Match March(ContentCatalog catalog, TerrainType terrain, int columns)
+    {
+        int cost = catalog.Terrain.Get(terrain).MovementCost;
+        var tiles = new List<MapTile>(columns);
+        for (int column = 0; column < columns; column++)
+        {
+            tiles.Add(new MapTile(HexCoord.FromOddR(column, 0), terrain, cost));
+        }
+
+        return new Match(catalog.Rules, new GameMap("march", "March", columns, 1, tiles), catalog.Terrain);
+    }
+
+    private static Match OpenRow()
+    {
+        GameMap map = TestMaps.Row(
+            TerrainType.Plain,
+            TerrainType.Plain,
+            TerrainType.Plain,
+            TerrainType.Plain,
+            TerrainType.Plain);
+        return new Match(new GameRules { MaxPlayers = 2, MaxTurns = 4 }, map);
     }
 
     [Fact]
@@ -167,8 +402,9 @@ public class ContentCatalogTests
         Assert.True(village.TryRaise("barracks").Accepted);
         Assert.Equal(VillageRefusal.HeadquartersCap, village.TryRaise("barracks").Refusal);
 
-        Unit infantry = catalog.CreateUnit("infantry", ids.Next(), 0);
+        Unit infantry = catalog.CreateUnit("light-infantry", ids.Next(), 0);
         Assert.True(village.TryRecruit(infantry).Accepted);
+        Assert.Equal(VillageRefusal.RosterFull, village.TryRecruit(catalog.CreateUnit("heavy-infantry", ids.Next(), 0)).Refusal);
         Assert.True(village.TryAppoint(village.Generals[0], infantry).Accepted);
 
         village.RaiseLevel();

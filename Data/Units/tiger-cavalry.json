@@ -1,0 +1,15 @@
+{
+  "id": "tiger-cavalry",
+  "name": "Tiger Cavalry",
+  "class": "Cavalry",
+  "maxHealth": 202,
+  "attack": 31,
+  "defense": 31,
+  "accuracy": 52,
+  "evasion": 24,
+  "critical": 52,
+  "movement": 70,
+  "minimumRange": 1,
+  "maximumRange": 1,
+  "growth": { "health": 0.0839, "attack": 0.1087, "defense": 0.0949, "accuracy": 0.1405, "evasion": 0.2123, "critical": 0.0249 }
+}

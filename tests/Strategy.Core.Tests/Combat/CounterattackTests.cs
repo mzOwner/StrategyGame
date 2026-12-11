@@ -80,6 +80,29 @@ public class CounterattackTests
     }
 
     [Fact]
+    public void Counterattack_DoesNotHappenInsideTheDefendersMinimumRange()
+    {
+        Match match = Battle(3, 1);
+        Unit attacker = Unit(1, attack: 8, defense: 0, range: 1);
+        Unit defender = new Unit(
+            new EntityId(2),
+            "test",
+            "Test",
+            new UnitStats(40, attack: 9, defense: 0, movement: 3, range: 2, minimumRange: 2),
+            ownerId: 1);
+        Assert.True(match.TryPlaceUnit(attacker, HexCoord.FromOddR(0, 0)));
+        Assert.True(match.TryPlaceUnit(defender, HexCoord.FromOddR(1, 0)));
+        Assert.True(match.IsWithinAttackRange(attacker.Id, defender.Position));
+        Assert.False(match.IsWithinAttackRange(defender.Id, attacker.Position));
+
+        Assert.True(match.TryAttack(attacker.Id, defender.Id, out AttackResult result));
+
+        Assert.False(result.Countered);
+        Assert.Equal(0, result.CounterDamage.FinalDamage);
+        Assert.Equal(40, attacker.Stats.Health);
+    }
+
+    [Fact]
     public void Counterattack_DoesNotHappenWhenTheDefenderIsStunned()
     {
         Match match = Battle(2, 1);

@@ -11,6 +11,7 @@ namespace Strategy.Core.Villages;
 /// One player's home. The player recruits units, produces resources, appoints and trains generals,
 /// buys stock and items, and marches a force into a battle.
 /// Infantry come from the barracks, cavalry from the stable, archers from archery, and siege weapons from the siege workshop.
+/// Every type in a class shares that building's room.
 /// The farm produces food and the mine produces diamond. The command hall handles generals. The gate is the village hit points.
 /// The headquarters caps every other building: nothing can be raised above the headquarters level.
 /// The headquarters itself rises only when every other building is standing at its level.
@@ -268,7 +269,7 @@ public sealed class Village
     }
 
     /// <summary>
-    /// Room for <paramref name="unitTypeId"/> in the structure that recruits it.
+    /// Room for <paramref name="unitTypeId"/> in the structure that recruits its class.
     /// Zero when that structure is not standing, or when no structure recruits the type.
     /// </summary>
     public int RoomFor(string unitTypeId)
@@ -323,7 +324,7 @@ public sealed class Village
     /// Adds <paramref name="unit"/> to the roster. The unit takes population from the headquarters.
     /// The population for each unit type and level is not defined yet, so a recruit takes one.
     /// The unit's type must be offered by a standing structure: barracks, stable, archery, or siege workshop.
-    /// That structure's level is how many of the type the village can keep.
+    /// That structure's level is how many units of its class the village can keep.
     /// The food price depends on the unit's level and its training quality, and that price is not defined yet, so recruiting does not spend food.
     /// </summary>
     public VillageResult TryRecruit(Unit unit)
@@ -1010,10 +1011,11 @@ public sealed class Village
 
     private int CountOf(string unitTypeId)
     {
+        string unitClass = Rules.ClassOf(unitTypeId);
         int count = 0;
         foreach (Unit unit in _home)
         {
-            if (string.Equals(unit.UnitTypeId, unitTypeId, StringComparison.Ordinal))
+            if (string.Equals(Rules.ClassOf(unit.UnitTypeId), unitClass, StringComparison.Ordinal))
             {
                 count++;
             }
@@ -1021,7 +1023,7 @@ public sealed class Village
 
         foreach (Unit unit in _away)
         {
-            if (string.Equals(unit.UnitTypeId, unitTypeId, StringComparison.Ordinal))
+            if (string.Equals(Rules.ClassOf(unit.UnitTypeId), unitClass, StringComparison.Ordinal))
             {
                 count++;
             }

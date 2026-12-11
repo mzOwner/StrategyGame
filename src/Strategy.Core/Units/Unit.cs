@@ -17,8 +17,10 @@ public sealed class Unit : Entity
     /// <summary>
     /// Creates a unit controlled by <paramref name="ownerId"/>.
     /// <paramref name="level"/> is the level it enters a battle with. A new unit is level 1.
+    /// <paramref name="unitClass"/> is the arm it belongs to. Content always sets it. A unit built for a test may omit it.
+    /// <paramref name="rank"/> is the permanent grade. A new unit is <see cref="UnitRank.Recruit"/>.
     /// </summary>
-    public Unit(EntityId id, string unitTypeId, string name, UnitStats stats, int ownerId, int level = 1)
+    public Unit(EntityId id, string unitTypeId, string name, UnitStats stats, int ownerId, int level = 1, UnitClass? unitClass = null, UnitRank rank = UnitRank.Recruit)
         : base(id, name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(unitTypeId);
@@ -33,19 +35,34 @@ public sealed class Unit : Entity
             throw new ArgumentOutOfRangeException(nameof(level), level, $"Unit level must be from 1 through {RuleLimits.MaxLevel}.");
         }
 
+        if (unitClass is UnitClass defined && !Enum.IsDefined(defined))
+        {
+            throw new ArgumentOutOfRangeException(nameof(unitClass), unitClass, "Unit class is not defined.");
+        }
+
+        if (!Enum.IsDefined(rank))
+        {
+            throw new ArgumentOutOfRangeException(nameof(rank), rank, "Unit rank must be from Recruit through Legend.");
+        }
+
         if (stats.Mental != 0)
         {
             throw new ArgumentOutOfRangeException(nameof(stats), stats.Mental, "Unit mental is zero. Mental above zero belongs to a general.");
         }
 
         UnitTypeId = unitTypeId;
+        Class = unitClass;
         Stats = stats;
         OwnerId = ownerId;
         Level = level;
+        Rank = rank;
     }
 
-    /// <summary>Content id of the unit type, such as "infantry".</summary>
+    /// <summary>Content id of the unit type, such as "light-infantry".</summary>
     public string UnitTypeId { get; }
+
+    /// <summary>Arm this unit belongs to. Null when the unit was built without a class.</summary>
+    public UnitClass? Class { get; }
 
     /// <summary>Health and base combat attributes.</summary>
     public UnitStats Stats { get; }
@@ -55,6 +72,9 @@ public sealed class Unit : Entity
 
     /// <summary>Level this unit brings into a battle. Experience reads it and does not change it.</summary>
     public int Level { get; }
+
+    /// <summary>Permanent grade. It is separate from morale rank. A battle does not change it.</summary>
+    public UnitRank Rank { get; }
 
     /// <summary>Experience this unit has earned. It also counts toward the user's level.</summary>
     public int Experience { get; private set; }

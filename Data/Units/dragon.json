@@ -1,0 +1,15 @@
+{
+  "id": "dragon",
+  "name": "Dragon",
+  "class": "Siege",
+  "maxHealth": 124,
+  "attack": 21,
+  "defense": 24,
+  "accuracy": 51,
+  "evasion": 19,
+  "critical": 53,
+  "movement": 65,
+  "minimumRange": 2,
+  "maximumRange": 2,
+  "growth": { "health": 0.1195, "attack": 0.1450, "defense": 0.1086, "accuracy": 0.1386, "evasion": 0.1985, "critical": 0.0243 }
+}

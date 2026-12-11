@@ -1,0 +1,15 @@
+{
+  "id": "catapult",
+  "name": "Catapult",
+  "class": "Siege",
+  "maxHealth": 189,
+  "attack": 33,
+  "defense": 23,
+  "accuracy": 48,
+  "evasion": 13,
+  "critical": 48,
+  "movement": 60,
+  "minimumRange": 2,
+  "maximumRange": 3,
+  "growth": { "health": 0.0856, "attack": 0.1035, "defense": 0.1135, "accuracy": 0.1132, "evasion": 0.2395, "critical": 0.0275 }
+}

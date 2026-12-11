@@ -97,8 +97,7 @@ public sealed partial class Match
 
     /// <summary>
     /// Movement points this unit can still spend.
-    /// The allowance is effective movement counted in plain hexes. A plain that costs more than one point
-    /// scales the budget by that cost, so the movement attribute stays the number of open hexes.
+    /// The allowance is the effective movement stat. Entering a tile spends that tile's movement cost.
     /// Terrain entry limits are enforced separately and do not change the movement attribute.
     /// Points left when the owner's side ends are discarded. The next window starts from the movement stat again.
     /// </summary>
@@ -146,14 +145,7 @@ public sealed partial class Match
 
     private int MovementAllowance(Unit unit)
     {
-        int hexes = Math.Max(0, GetStatBreakdown(unit.Id).Effective.Movement);
-        int plain = _terrain.Get(TerrainType.Plain).MovementCost;
-        if (plain <= 1)
-        {
-            return hexes;
-        }
-
-        return RuleLimits.SaturatingMultiply(hexes, plain);
+        return Math.Max(0, GetStatBreakdown(unit.Id).Effective.Movement);
     }
 
     /// <summary>

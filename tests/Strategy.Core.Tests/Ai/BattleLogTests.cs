@@ -107,12 +107,12 @@ public class BattleLogTests
         };
         var match = new Match(rules, new GameMap("crossroads", "Crossroads", width, height, tiles), catalog.Terrain);
         int next = 1;
-        Place(catalog, match, ref next, "infantry", owner: 0, x: 1, y: 4, lead: true);
-        Place(catalog, match, ref next, "infantry", owner: 0, x: 0, y: 3, lead: false);
-        Place(catalog, match, ref next, "cavalry", owner: 0, x: 1, y: 2, lead: false);
-        Place(catalog, match, ref next, "cavalry", owner: 1, x: 8, y: 2, lead: true);
-        Place(catalog, match, ref next, "infantry", owner: 1, x: 8, y: 3, lead: false);
-        Place(catalog, match, ref next, "infantry", owner: 1, x: 7, y: 3, lead: false);
+        Place(catalog, match, ref next, "light-infantry", owner: 0, x: 1, y: 4, lead: true);
+        Place(catalog, match, ref next, "light-infantry", owner: 0, x: 0, y: 3, lead: false);
+        Place(catalog, match, ref next, "light-cavalry", owner: 0, x: 1, y: 2, lead: false);
+        Place(catalog, match, ref next, "light-cavalry", owner: 1, x: 8, y: 2, lead: true);
+        Place(catalog, match, ref next, "light-infantry", owner: 1, x: 8, y: 3, lead: false);
+        Place(catalog, match, ref next, "light-infantry", owner: 1, x: 7, y: 3, lead: false);
         PlaceBuilding(match, ref next, BuildingKind.Base, owner: 0, x: 0, y: 5);
         PlaceBuilding(match, ref next, BuildingKind.Tower, owner: 0, x: 2, y: 4);
         PlaceBuilding(match, ref next, BuildingKind.Supply, owner: 0, x: 1, y: 1);

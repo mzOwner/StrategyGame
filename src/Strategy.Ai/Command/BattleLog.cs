@@ -21,7 +21,7 @@ public static class BattleLog
             string rout = match.IsRouting(unit.Id) ? " rout" : "";
             log.Write(
                 "roster",
-                $"P{unit.OwnerId + 1} {unit.Name} #{unit.Id.Value}{lead}{hidden}{rout} {Place(unit.Position)} HP {unit.Stats.Health} ATK {unit.Stats.Attack} DEF {unit.Stats.Defense} MOV {unit.Stats.Movement} RNG {unit.Stats.Range}");
+                $"P{unit.OwnerId + 1} {unit.Name} #{unit.Id.Value}{lead}{hidden}{rout} {Place(unit.Position)} HP {unit.Stats.Health} ATK {unit.Stats.Attack} DEF {unit.Stats.Defense} MOV {unit.Stats.Movement} RNG {unit.Stats.MinimumRange}-{unit.Stats.Range}");
         }
 
         foreach (Building building in OrderedBuildings(match))

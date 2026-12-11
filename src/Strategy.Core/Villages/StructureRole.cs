@@ -6,7 +6,7 @@ public enum StructureRole
     /// <summary>Adds a stock each day. The farm produces food and the mine produces diamond.</summary>
     Produce,
 
-    /// <summary>Recruits one unit type. Its level is how many of that type the village can keep.</summary>
+    /// <summary>Recruits one unit class. Its level is how many units of that class the village can keep.</summary>
     Recruit,
 
     /// <summary>Caps every other building. No other building can be raised above the headquarters level.</summary>

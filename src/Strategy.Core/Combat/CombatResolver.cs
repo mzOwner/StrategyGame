@@ -8,12 +8,13 @@ namespace Strategy.Core.Combat;
 
 /// <summary>
 /// Resolves one attack from attacker stats, defender stats, equipment, and mitigation effects.
-/// No random numbers and no frame time are involved.
+/// A hit is a roll of accuracy against evasion. No frame time is involved.
 /// </summary>
 public sealed class CombatResolver
 {
     private readonly EffectSystem _effects;
     private readonly GameRules _rules;
+    private readonly Random _random = new();
 
     /// <summary>Creates a resolver. Minimum damage on the rules cannot be negative.</summary>
     public CombatResolver(EffectSystem effects, GameRules rules)
@@ -35,8 +36,8 @@ public sealed class CombatResolver
     /// <summary>
     /// Resolves one attack from each unit's effective stats.
     /// Terrain is already inside those stats. This method does not change stored attributes.
-    /// An attacker with damage places at least one damage. A minimum-damage rule can raise a partial hit,
-    /// and the result cannot exceed the attacker's effective damage.
+    /// An evaded attack delivers nothing. A landed attack with damage places at least one.
+    /// A minimum-damage rule can raise a partial hit, and that raise stops at the attacker's effective damage.
     /// </summary>
     public AttackResult ResolveAttack(
         Unit attacker,
@@ -62,13 +63,20 @@ public sealed class CombatResolver
             attack = attack with { Damage = CombatFormulas.Scale(attack.Damage, damagePercent) };
         }
 
+        CombatProfile defense = GetCombatProfile(defender, defenderTerrain, defenderTerrainType, defenderPositionMorale);
         CombatExchange exchange = CombatFormulas.Exchange(
             attack,
-            GetCombatProfile(defender, defenderTerrain, defenderTerrainType, defenderPositionMorale),
-            _rules.MinimumDamage);
+            defense,
+            _rules.MinimumDamage,
+            HitRoll(defense.Evasion),
+            CritRoll(attack.Critical));
         bool wasAlive = defender.IsAlive;
         defender.ApplyDamage(exchange.FinalDamage);
-        var damage = new DamageResult(exchange.IncomingDamage, exchange.BlockedDamage, exchange.FinalDamage);
+        var damage = new DamageResult(exchange.IncomingDamage, exchange.BlockedDamage, exchange.FinalDamage)
+        {
+            Evaded = exchange.Evaded,
+            Critical = exchange.Critical
+        };
         return new AttackResult(damage, wasAlive && !defender.IsAlive);
     }
 
@@ -98,5 +106,27 @@ public sealed class CombatResolver
     public int GetBlockAmount(Unit unit, TerrainModifier terrain = default)
     {
         return GetCombatProfile(unit, terrain).Defense;
+    }
+
+    /// <summary>One roll from 0 through 99. Zero evasion needs no roll, because that attack always lands.</summary>
+    private int HitRoll(int evasion)
+    {
+        if (evasion <= 0)
+        {
+            return 0;
+        }
+
+        return _random.Next(100);
+    }
+
+    /// <summary>One roll from 0 through 99. Zero attacker critical needs no roll, because that attack never crits.</summary>
+    private int CritRoll(int attackerCritical)
+    {
+        if (attackerCritical <= 0)
+        {
+            return 0;
+        }
+
+        return _random.Next(100);
     }
 }

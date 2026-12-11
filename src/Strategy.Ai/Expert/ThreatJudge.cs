@@ -24,7 +24,7 @@ internal static class ThreatJudge
 
         foreach (Unit enemy in hostile ?? BattleRoster.VisibleEnemies(match, unit.OwnerId))
         {
-            if (enemy.Id == removed || !MovementRules.IsWithinRange(enemy.Position, tile, enemy.Stats.Range))
+            if (enemy.Id == removed || !MovementRules.IsWithinRange(enemy.Position, tile, enemy.Stats.MinimumRange, enemy.Stats.Range))
             {
                 continue;
             }

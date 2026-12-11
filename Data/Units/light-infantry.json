@@ -1,0 +1,15 @@
+{
+  "id": "light-infantry",
+  "name": "Light Infantry",
+  "class": "Infantry",
+  "maxHealth": 130,
+  "attack": 28,
+  "defense": 26,
+  "accuracy": 50,
+  "evasion": 31,
+  "critical": 49,
+  "movement": 70,
+  "minimumRange": 1,
+  "maximumRange": 1,
+  "growth": { "health": 0.1139, "attack": 0.1154, "defense": 0.1002, "accuracy": 0.1275, "evasion": 0.2003, "critical": 0.0268 }
+}

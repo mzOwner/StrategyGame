@@ -14,6 +14,7 @@ public static class TestUnits
         int defense = 1,
         int movement = 3,
         int range = 1,
+        int minimumRange = 0,
         int ownerId = 0,
         int accuracy = 0,
         int evasion = 0,
@@ -24,7 +25,7 @@ public static class TestUnits
             new EntityId(id),
             "test",
             "Test",
-            new UnitStats(health, attack, defense, movement, range, accuracy, evasion, critical),
+            new UnitStats(health, attack, defense, movement, range, accuracy, evasion, critical, minimumRange: minimumRange),
             ownerId,
             level);
     }

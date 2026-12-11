@@ -81,10 +81,29 @@
   "startingStructures": ["headquarters"],
   "startingGeneral": "captain",
   "recruits": [
-    { "unit": "infantry" },
-    { "unit": "cavalry" },
-    { "unit": "archer" },
-    { "unit": "siege" }
+    { "unit": "light-infantry" },
+    { "unit": "heavy-infantry" },
+    { "unit": "spear-infantry" },
+    { "unit": "axe-infantry" },
+    { "unit": "supply-infantry" },
+    { "unit": "scout-infantry" },
+    { "unit": "warrior" },
+    { "unit": "light-archers" },
+    { "unit": "forest-archers" },
+    { "unit": "naval-archers" },
+    { "unit": "crossbowman" },
+    { "unit": "cavalry-archers" },
+    { "unit": "female-warriors" },
+    { "unit": "light-cavalry" },
+    { "unit": "axe-cavalry" },
+    { "unit": "heavy-cavalry" },
+    { "unit": "spear-cavalry" },
+    { "unit": "tiger-cavalry" },
+    { "unit": "secretary-cavalry" },
+    { "unit": "ram" },
+    { "unit": "ballista" },
+    { "unit": "catapult" },
+    { "unit": "dragon" }
   ],
   "generals": [
     {

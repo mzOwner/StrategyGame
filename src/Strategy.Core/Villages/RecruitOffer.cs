@@ -8,8 +8,12 @@ namespace Strategy.Core.Villages;
 /// </summary>
 public sealed class RecruitOffer
 {
-    /// <summary>Creates an offer for <paramref name="unitTypeId"/>. <paramref name="population"/> is a stand-in until the real cost is defined.</summary>
-    public RecruitOffer(string unitTypeId, int population = 1)
+    /// <summary>
+    /// Creates an offer for <paramref name="unitTypeId"/>.
+    /// <paramref name="population"/> is a stand-in until the real cost is defined.
+    /// <paramref name="unitClassId"/> is the arm that shares a building. When it is omitted, the unit type is its own class.
+    /// </summary>
+    public RecruitOffer(string unitTypeId, int population = 1, string? unitClassId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(unitTypeId);
         if (population < 1 || population > VillageLimits.MaxCap)
@@ -17,12 +21,21 @@ public sealed class RecruitOffer
             throw new ArgumentOutOfRangeException(nameof(population), population, $"Recruit population must be from 1 through {VillageLimits.MaxCap}.");
         }
 
+        if (unitClassId is not null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(unitClassId);
+        }
+
         UnitTypeId = unitTypeId;
+        UnitClassId = string.IsNullOrWhiteSpace(unitClassId) ? unitTypeId : unitClassId;
         Population = population;
     }
 
-    /// <summary>Unit type id, such as "infantry".</summary>
+    /// <summary>Unit type id, such as "light-infantry".</summary>
     public string UnitTypeId { get; }
+
+    /// <summary>Class id shared with the building that recruits this type, such as "infantry".</summary>
+    public string UnitClassId { get; }
 
     /// <summary>Stand-in population taken when this unit is recruited. The real cost by type and level is not defined yet.</summary>
     public int Population { get; }

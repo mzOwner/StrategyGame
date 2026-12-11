@@ -1,0 +1,26 @@
+{
+  "id": "naval-archers",
+  "name": "Naval Archers",
+  "class": "Archer",
+  "maxHealth": 92,
+  "attack": 23,
+  "defense": 19,
+  "accuracy": 52,
+  "evasion": 26,
+  "critical": 54,
+  "movement": 65,
+  "minimumRange": 1,
+  "maximumRange": 2,
+  "growth": { "health": 0.1500, "attack": 0.1350, "defense": 0.1303, "accuracy": 0.1405, "evasion": 0.2026, "critical": 0.0335 },
+  "effects": [
+    {
+      "id": "naval",
+      "name": "Naval",
+      "kind": "Passive",
+      "trigger": "None",
+      "magnitude": 0,
+      "durationTurns": 999,
+      "activationTrigger": "RoundEnd"
+    }
+  ]
+}

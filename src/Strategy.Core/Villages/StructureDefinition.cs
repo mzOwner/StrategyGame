@@ -78,8 +78,8 @@ public sealed class StructureDefinition
     }
 
     /// <summary>
-    /// A structure that recruits <paramref name="unitTypeId"/>.
-    /// Each level makes room for <paramref name="roomPerLevel"/> units of that type, at home or away.
+    /// A structure that recruits the unit class <paramref name="unitTypeId"/>.
+    /// Each level makes room for <paramref name="roomPerLevel"/> units of that class, at home or away.
     /// </summary>
     public static StructureDefinition Recruit(
         string id,
@@ -168,10 +168,10 @@ public sealed class StructureDefinition
     /// <summary>Amount of <see cref="GoodId"/> one level adds when this structure has no yield list.</summary>
     public int YieldPerLevel { get; }
 
-    /// <summary>Unit type recruited here. Set only for <see cref="StructureRole.Recruit"/>.</summary>
+    /// <summary>Unit class id recruited here, such as "infantry". Set only for <see cref="StructureRole.Recruit"/>.</summary>
     public string? UnitTypeId { get; }
 
-    /// <summary>Units of <see cref="UnitTypeId"/> the village can keep per level.</summary>
+    /// <summary>Units of <see cref="UnitTypeId"/> the village can keep per level. Every type in the class shares this room.</summary>
     public int RoomPerLevel { get; }
 
     /// <summary>Generals the village can keep per command hall level.</summary>

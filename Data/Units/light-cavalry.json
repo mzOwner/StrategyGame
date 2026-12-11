@@ -1,0 +1,15 @@
+{
+  "id": "light-cavalry",
+  "name": "Light Cavalry",
+  "class": "Cavalry",
+  "maxHealth": 179,
+  "attack": 26,
+  "defense": 28,
+  "accuracy": 49,
+  "evasion": 34,
+  "critical": 50,
+  "movement": 75,
+  "minimumRange": 1,
+  "maximumRange": 1,
+  "growth": { "health": 0.0878, "attack": 0.1215, "defense": 0.0946, "accuracy": 0.1255, "evasion": 0.1875, "critical": 0.0262 }
+}

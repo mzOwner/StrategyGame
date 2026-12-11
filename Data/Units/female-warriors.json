@@ -1,0 +1,15 @@
+{
+  "id": "female-warriors",
+  "name": "Female Warrior",
+  "class": "Archer",
+  "maxHealth": 113,
+  "attack": 22,
+  "defense": 25,
+  "accuracy": 54,
+  "evasion": 29,
+  "critical": 50,
+  "movement": 60,
+  "minimumRange": 1,
+  "maximumRange": 2,
+  "growth": { "health": 0.1288, "attack": 0.1397, "defense": 0.1041, "accuracy": 0.1614, "evasion": 0.2013, "critical": 0.0262 }
+}

@@ -305,14 +305,15 @@ public sealed partial class Match
     }
 
     /// <summary>
-    /// True when <paramref name="target"/> is on the map and within the unit's attack range.
-    /// Range is inclusive hex distance, so a range of one contains the unit's hex and its neighbors.
+    /// True when <paramref name="target"/> is on the map and within the unit's attack band.
+    /// The hex distance must be from the unit's minimum range through its maximum range.
     /// Terrain and units between the attacker and the target do not block the shot.
     /// </summary>
     public bool IsWithinAttackRange(EntityId unitId, HexCoord target)
     {
         Unit unit = RequireUnit(unitId);
-        return Map.Contains(target) && MovementRules.IsWithinRange(unit.Position, target, unit.Stats.Range);
+        return Map.Contains(target)
+            && MovementRules.IsWithinRange(unit.Position, target, unit.Stats.MinimumRange, unit.Stats.Range);
     }
 
     /// <summary>

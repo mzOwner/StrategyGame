@@ -29,7 +29,8 @@ public sealed class ContentCatalog
         Dictionary<string, Skill> skills,
         Dictionary<string, MapTypeData> maps,
         TerrainLibrary terrain,
-        VillageRules village)
+        VillageRules village,
+        UnitGrowthExponents growth)
     {
         Rules = rules;
         _units = units;
@@ -38,6 +39,7 @@ public sealed class ContentCatalog
         _maps = maps;
         _terrain = terrain;
         VillageRules = village;
+        Growth = growth;
         UnitTypeIds = units.Keys.ToArray();
         MapIds = maps.Keys.ToArray();
     }
@@ -47,6 +49,9 @@ public sealed class ContentCatalog
 
     /// <summary>Village rules shared by every player's village.</summary>
     public VillageRules VillageRules { get; }
+
+    /// <summary>Global growth exponents. Movement does not grow. Mental is not defined yet.</summary>
+    public UnitGrowthExponents Growth { get; }
 
     /// <summary>Unit type ids in file order.</summary>
     public IReadOnlyList<string> UnitTypeIds { get; }
@@ -58,7 +63,7 @@ public sealed class ContentCatalog
     public TerrainLibrary Terrain => _terrain;
 
     /// <summary>
-    /// Loads a data directory. Expected layout: rules.json plus Units, Items, Skills, Maps, Terrain, and Village folders.
+    /// Loads a data directory. Expected layout: rules.json plus UnitClasses, UnitGrowth, Units, Items, Skills, Maps, Terrain, and Village folders.
     /// </summary>
     public static ContentCatalog Load(string dataDirectory)
     {
@@ -86,7 +91,8 @@ public sealed class ContentCatalog
 
         TerrainLibrary terrain = TerrainLoader.Load(dataDirectory);
         VillageRules village = VillageLoader.Load(dataDirectory, units, items);
-        return new ContentCatalog(rules, units, items, skills, maps, terrain, village);
+        UnitGrowthExponents growth = GrowthLoader.Load(dataDirectory);
+        return new ContentCatalog(rules, units, items, skills, maps, terrain, village, growth);
     }
 
     /// <summary>
@@ -111,21 +117,27 @@ public sealed class ContentCatalog
         }
     }
 
-    /// <summary>Creates a fresh unit, including its skills and equipment.</summary>
-    public Unit CreateUnit(string unitTypeId, EntityId id, int ownerId)
+    /// <summary>
+    /// Creates a fresh unit at <paramref name="level"/> and <paramref name="rank"/>, including its skills and equipment.
+    /// Health, attack, defense, accuracy, evasion, and critical grow from the level-1 base, then take the rank percent.
+    /// The same percent applies at every level. Movement and attack range stay at the level-1 values.
+    /// Level is from 1 through 15. A new unit is <see cref="UnitRank.Recruit"/>.
+    /// </summary>
+    public Unit CreateUnit(string unitTypeId, EntityId id, int ownerId, int level = 1, UnitRank rank = UnitRank.Recruit)
     {
         UnitTypeData type = GetUnit(unitTypeId);
         var stats = new UnitStats(
-            type.MaxHealth,
-            type.Attack,
-            type.Defense,
+            UnitRanks.Apply(Develop(type, UnitGrowthStat.Health, level), rank),
+            UnitRanks.Apply(Develop(type, UnitGrowthStat.Attack, level), rank),
+            UnitRanks.Apply(Develop(type, UnitGrowthStat.Defense, level), rank),
             type.Movement,
             type.Range,
-            type.Accuracy,
-            type.Evasion,
-            type.Critical,
-            type.Mental);
-        var unit = new Unit(id, type.Id, type.Name, stats, ownerId);
+            UnitRanks.Apply(Develop(type, UnitGrowthStat.Accuracy, level), rank),
+            UnitRanks.Apply(Develop(type, UnitGrowthStat.Evasion, level), rank),
+            UnitRanks.Apply(Develop(type, UnitGrowthStat.Critical, level), rank),
+            type.Mental,
+            type.MinimumRange);
+        var unit = new Unit(id, type.Id, type.Name, stats, ownerId, level, type.Class, rank);
         foreach (string skillId in type.SkillIds)
         {
             unit.Learn(GetSkill(skillId));
@@ -146,6 +158,18 @@ public sealed class ContentCatalog
     public Village CreateVillage(int ownerId, string name, EntityIdGenerator ids)
     {
         return new Village(ownerId, name, VillageRules, ids, VillageRules.StartingLevel);
+    }
+
+    /// <summary>Display name of a unit type.</summary>
+    public string GetUnitName(string unitTypeId)
+    {
+        return GetUnit(unitTypeId).Name;
+    }
+
+    /// <summary>Arm a unit type belongs to.</summary>
+    public UnitClass GetUnitClass(string unitTypeId)
+    {
+        return GetUnit(unitTypeId).Class;
     }
 
     /// <summary>Passive and starting effects declared on the unit type.</summary>
@@ -217,6 +241,21 @@ public sealed class ContentCatalog
         }
 
         return skill;
+    }
+
+    private int Develop(UnitTypeData type, UnitGrowthStat stat, int level)
+    {
+        int baseStat = stat switch
+        {
+            UnitGrowthStat.Health => type.MaxHealth,
+            UnitGrowthStat.Attack => type.Attack,
+            UnitGrowthStat.Defense => type.Defense,
+            UnitGrowthStat.Accuracy => type.Accuracy,
+            UnitGrowthStat.Evasion => type.Evasion,
+            UnitGrowthStat.Critical => type.Critical,
+            _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Growth stat is not defined.")
+        };
+        return UnitStatGrowth.Develop(baseStat, type.Growth.For(stat), Growth.For(stat), level);
     }
 
     private UnitTypeData GetUnit(string unitTypeId)

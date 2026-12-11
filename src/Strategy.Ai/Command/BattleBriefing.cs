@@ -51,6 +51,7 @@ internal static class BattleBriefing
                 health = unit.Stats.Health,
                 attack = preview.Attack,
                 block = preview.Block,
+                minimumRange = unit.Stats.MinimumRange,
                 range = unit.Stats.Range,
                 morale = preview.Morale,
                 rage = preview.Rage,

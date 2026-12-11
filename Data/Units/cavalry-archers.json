@@ -1,0 +1,15 @@
+{
+  "id": "cavalry-archers",
+  "name": "Cavalry Archers",
+  "class": "Archer",
+  "maxHealth": 82,
+  "attack": 19,
+  "defense": 16,
+  "accuracy": 51,
+  "evasion": 35,
+  "critical": 53,
+  "movement": 65,
+  "minimumRange": 1,
+  "maximumRange": 2,
+  "growth": { "health": 0.1492, "attack": 0.1532, "defense": 0.1423, "accuracy": 0.1341, "evasion": 0.1876, "critical": 0.0457 }
+}

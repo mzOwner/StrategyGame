@@ -1,0 +1,15 @@
+{
+  "id": "light-archers",
+  "name": "Light Archers",
+  "class": "Archer",
+  "maxHealth": 95,
+  "attack": 20,
+  "defense": 21,
+  "accuracy": 52,
+  "evasion": 23,
+  "critical": 51,
+  "movement": 70,
+  "minimumRange": 1,
+  "maximumRange": 2,
+  "growth": { "health": 0.1493, "attack": 0.1506, "defense": 0.1217, "accuracy": 0.1450, "evasion": 0.2219, "critical": 0.0255 }
+}

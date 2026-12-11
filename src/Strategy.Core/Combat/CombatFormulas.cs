@@ -21,8 +21,14 @@ public readonly record struct CombatProfile(
 /// </summary>
 public readonly record struct CombatExchange(int IncomingDamage, int FinalDamage)
 {
-    /// <summary>Damage removed by defense and evasion. Critical damage can leave this at zero.</summary>
+    /// <summary>Damage removed by defense. An evaded attack delivers nothing, so this is the whole incoming swing.</summary>
     public int BlockedDamage => Math.Max(0, IncomingDamage - FinalDamage);
+
+    /// <summary>True when evasion avoided the attack. No damage and no critical follow.</summary>
+    public bool Evaded { get; init; }
+
+    /// <summary>True when the critical roll added damage.</summary>
+    public bool Critical { get; init; }
 }
 
 /// <summary>
@@ -33,6 +39,21 @@ public static class CombatFormulas
 {
     /// <summary>Scale used by every curve. A stat at this value halves a terrain bonus.</summary>
     public const int Anchor = 100;
+
+    /// <summary>Lowest chance, in percent, that an attack with an evasion contest can land.</summary>
+    public const int MinimumHitPercent = 5;
+
+    /// <summary>Highest chance, in percent, that an attack with an evasion contest can land.</summary>
+    public const int MaximumHitPercent = 95;
+
+    /// <summary>A landed critical deals at least this percent of the defense result.</summary>
+    public const int MinimumCriticalDamagePercent = 120;
+
+    /// <summary>
+    /// Extra percent a critical can add above <see cref="MinimumCriticalDamagePercent"/>.
+    /// The attacker's share of the critical contest fills this range, so the hit tops out at 170 percent.
+    /// </summary>
+    public const int CriticalDamageSpread = 50;
 
     /// <summary>
     /// Scales <paramref name="value"/> by <paramref name="percent"/>. 100 leaves the value unchanged.
@@ -193,17 +214,14 @@ public static class CombatFormulas
     }
 
     /// <summary>
-    /// Damage after evasion. When accuracy and evasion are both zero, damage passes through.
-    /// Accuracy of zero against any evasion connects nothing.
-    /// Otherwise the result is <c>damage * accuracy / (accuracy + evasion)</c>.
+    /// Chance, in percent, that the attack lands. Evasion is not part of the damage.
+    /// Each side brings the same curve as damage. Accuracy is weighted 3 and evasion 2, so a dodge is a little less common.
+    /// The contest is <c>3 × accuracy² / (3 × accuracy² + 2 × evasion²)</c>, then held from
+    /// <see cref="MinimumHitPercent"/> through <see cref="MaximumHitPercent"/>.
+    /// Zero evasion is a sure hit. When both are zero, the attack lands.
     /// </summary>
-    public static int Connect(int damage, int accuracy, int evasion)
+    public static int HitPercent(int accuracy, int evasion)
     {
-        if (damage < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(damage), damage, "Damage cannot be negative.");
-        }
-
         if (accuracy < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(accuracy), accuracy, "Accuracy cannot be negative.");
@@ -214,59 +232,221 @@ public static class CombatFormulas
             throw new ArgumentOutOfRangeException(nameof(evasion), evasion, "Evasion cannot be negative.");
         }
 
-        if (damage == 0 || (accuracy == 0 && evasion > 0))
+        if (evasion == 0)
+        {
+            return 100;
+        }
+
+        long accuracyScore = (long)accuracy * accuracy * 3;
+        long evasionScore = (long)evasion * evasion * 2;
+        int percent = (int)(accuracyScore * 100 / (accuracyScore + evasionScore));
+        if (percent < MinimumHitPercent)
+        {
+            return MinimumHitPercent;
+        }
+
+        if (percent > MaximumHitPercent)
+        {
+            return MaximumHitPercent;
+        }
+
+        return percent;
+    }
+
+    /// <summary>
+    /// True when this roll lands the attack.
+    /// <paramref name="roll"/> is from 0 through 99 when evasion is above zero, and the attack lands when the roll is below <see cref="HitPercent"/>.
+    /// </summary>
+    public static bool Lands(int accuracy, int evasion, int roll)
+    {
+        int percent = HitPercent(accuracy, evasion);
+        if (percent >= 100)
+        {
+            return true;
+        }
+
+        if (roll < 0 || roll >= 100)
+        {
+            throw new ArgumentOutOfRangeException(nameof(roll), roll, "Hit roll must be from 0 through 99.");
+        }
+
+        return roll < percent;
+    }
+
+    /// <summary>
+    /// True when this roll crits a landed attack.
+    /// <paramref name="roll"/> is from 0 through 99, and the critical lands when the roll is below <see cref="CriticalPercent"/>.
+    /// </summary>
+    public static bool Crits(int attackerCritical, int defenderCritical, int roll)
+    {
+        int percent = CriticalPercent(attackerCritical, defenderCritical);
+        if (percent <= 0)
+        {
+            return false;
+        }
+
+        if (roll < 0 || roll >= 100)
+        {
+            throw new ArgumentOutOfRangeException(nameof(roll), roll, "Critical roll must be from 0 through 99.");
+        }
+
+        return roll < percent;
+    }
+
+    /// <summary>
+    /// Chance, in percent, that a landed attack crits.
+    /// The attacker's critical is weighted 2 and the defender's 3, so a critical is a little less common.
+    /// The contest is <c>2 × attacker² / (2 × attacker² + 3 × defender²)</c>, then held from
+    /// <see cref="MinimumHitPercent"/> through <see cref="MaximumHitPercent"/>.
+    /// Zero attacker critical never crits. Zero defender critical is the high cap.
+    /// </summary>
+    public static int CriticalPercent(int attackerCritical, int defenderCritical)
+    {
+        if (attackerCritical < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(attackerCritical), attackerCritical, "Critical cannot be negative.");
+        }
+
+        if (defenderCritical < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(defenderCritical), defenderCritical, "Critical cannot be negative.");
+        }
+
+        if (attackerCritical == 0)
         {
             return 0;
         }
 
-        if (accuracy == 0 || evasion == 0)
+        if (defenderCritical == 0)
         {
-            return damage;
+            return MaximumHitPercent;
         }
 
-        return (int)((long)damage * accuracy / ((long)accuracy + evasion));
+        long attackerScore = (long)attackerCritical * attackerCritical * 2;
+        long defenderScore = (long)defenderCritical * defenderCritical * 3;
+        int percent = (int)(attackerScore * 100 / (attackerScore + defenderScore));
+        if (percent < MinimumHitPercent)
+        {
+            return MinimumHitPercent;
+        }
+
+        if (percent > MaximumHitPercent)
+        {
+            return MaximumHitPercent;
+        }
+
+        return percent;
     }
 
     /// <summary>
-    /// Extra damage from critical. Zero critical adds nothing.
-    /// The bonus is <c>damage * critical / (critical + Anchor)</c>.
+    /// Extra damage added when a critical lands. It is not added on a normal hit.
+    /// The hit becomes <see cref="MinimumCriticalDamagePercent"/> of the defense result, plus the critical contest
+    /// scaled onto <see cref="CriticalDamageSpread"/>, so the total runs from 120% through 170%.
+    /// The contest is <c>attacker² / (attacker² + defender²)</c>. Equal critical adds 25, for 145% of the hit.
+    /// A defender with no critical is the 170% cap. An attacker with no critical adds nothing.
     /// </summary>
-    public static int CriticalBonus(int damage, int critical)
+    public static int CriticalBonus(int damage, int attackerCritical, int defenderCritical)
     {
         if (damage < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(damage), damage, "Damage cannot be negative.");
         }
 
-        if (critical < 0)
+        if (attackerCritical < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(critical), critical, "Critical cannot be negative.");
+            throw new ArgumentOutOfRangeException(nameof(attackerCritical), attackerCritical, "Critical cannot be negative.");
         }
 
-        if (damage == 0 || critical == 0)
+        if (defenderCritical < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(defenderCritical), defenderCritical, "Critical cannot be negative.");
+        }
+
+        if (damage == 0 || attackerCritical == 0)
         {
             return 0;
         }
 
-        return (int)((long)damage * critical / ((long)critical + Anchor));
+        int percent = CriticalDamagePercent(attackerCritical, defenderCritical);
+        long total = (long)damage * percent / 100;
+        if (total <= damage)
+        {
+            return 0;
+        }
+
+        return total >= int.MaxValue ? int.MaxValue - damage : (int)total - damage;
+    }
+
+    /// <summary>
+    /// Percent of the defense result a critical deals. It runs from <see cref="MinimumCriticalDamagePercent"/> through 170.
+    /// Zero attacker critical returns 100, because that attack never crits and the hit stays the defense result.
+    /// </summary>
+    public static int CriticalDamagePercent(int attackerCritical, int defenderCritical)
+    {
+        if (attackerCritical < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(attackerCritical), attackerCritical, "Critical cannot be negative.");
+        }
+
+        if (defenderCritical < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(defenderCritical), defenderCritical, "Critical cannot be negative.");
+        }
+
+        if (attackerCritical == 0)
+        {
+            return 100;
+        }
+
+        return MinimumCriticalDamagePercent + CriticalSpread(attackerCritical, defenderCritical);
+    }
+
+    /// <summary>
+    /// Points, from 0 through <see cref="CriticalDamageSpread"/>, that the critical contest adds to the damage percent.
+    /// </summary>
+    private static int CriticalSpread(int attackerCritical, int defenderCritical)
+    {
+        if (defenderCritical == 0)
+        {
+            return CriticalDamageSpread;
+        }
+
+        long attackerScore = (long)attackerCritical * attackerCritical;
+        long defenderScore = (long)defenderCritical * defenderCritical;
+        return (int)((long)CriticalDamageSpread * attackerScore / (attackerScore + defenderScore));
     }
 
     /// <summary>
     /// Resolves one attack.
-    /// An attacker with damage places at least one damage, including when defense or evasion would remove the hit.
-    /// A higher minimum can raise a partial hit, and no result exceeds the attacker's damage.
+    /// The hit roll is checked first. A miss delivers nothing.
+    /// <paramref name="roll"/> is from 0 through 99 when evasion is above zero.
+    /// A landed attack is defense, then a critical roll. The roll is from 0 through 99.
+    /// A critical adds damage from the attacker's critical against the defender's critical.
+    /// Defense that removes the hit still places one damage when the attacker has damage.
+    /// A higher minimum can raise a partial hit, and that raise stops at the attacker's damage.
     /// </summary>
-    public static CombatExchange Exchange(CombatProfile attacker, CombatProfile defender, int minimumDamage)
+    public static CombatExchange Exchange(
+        CombatProfile attacker,
+        CombatProfile defender,
+        int minimumDamage,
+        int roll = 0,
+        int criticalRoll = 0)
     {
         if (minimumDamage < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(minimumDamage), minimumDamage, "Minimum damage cannot be negative.");
         }
 
+        if (!Lands(attacker.Accuracy, defender.Evasion, roll))
+        {
+            return new CombatExchange(attacker.Damage, 0) { Evaded = true };
+        }
+
         int traded = Strike(attacker.Damage, defender.Defense);
-        int connected = Connect(traded, attacker.Accuracy, defender.Evasion);
-        int bonus = CriticalBonus(connected, attacker.Critical);
-        int dealt = bonus > int.MaxValue - connected ? int.MaxValue : connected + bonus;
+        int bonus = Crits(attacker.Critical, defender.Critical, criticalRoll)
+            ? CriticalBonus(traded, attacker.Critical, defender.Critical)
+            : 0;
+        int dealt = bonus > int.MaxValue - traded ? int.MaxValue : traded + bonus;
         if (dealt > 0 && dealt < minimumDamage)
         {
             dealt = Math.Min(minimumDamage, attacker.Damage);
@@ -277,6 +457,6 @@ public static class CombatFormulas
             dealt = 1;
         }
 
-        return new CombatExchange(attacker.Damage, dealt);
+        return new CombatExchange(attacker.Damage, dealt) { Critical = bonus > 0 };
     }
 }

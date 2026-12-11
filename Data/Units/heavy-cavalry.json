@@ -1,0 +1,15 @@
+{
+  "id": "heavy-cavalry",
+  "name": "Heavy Cavalry",
+  "class": "Cavalry",
+  "maxHealth": 212,
+  "attack": 17,
+  "defense": 35,
+  "accuracy": 50,
+  "evasion": 18,
+  "critical": 48,
+  "movement": 65,
+  "minimumRange": 1,
+  "maximumRange": 1,
+  "growth": { "health": 0.0970, "attack": 0.1634, "defense": 0.0989, "accuracy": 0.1323, "evasion": 0.1989, "critical": 0.0275 }
+}

@@ -59,6 +59,8 @@ public sealed class BattlefieldTestScene : IScene
     private HexCoord? _hover;
     private IReadOnlyList<HexCoord> _route = [];
     private int _skillIndex = -1;
+    private EntityId? _lastAttackerId;
+    private AttackResult? _lastAttack;
     private int _stanceStamp;
     private bool _stanceReady;
     private string _stance = "";
@@ -306,10 +308,35 @@ public sealed class BattlefieldTestScene : IScene
     {
         if (_match.FindUnit(targetId) is not null)
         {
-            return _match.TryAttack(attackerId, targetId, out _);
+            if (!_match.TryAttack(attackerId, targetId, out AttackResult result))
+            {
+                return false;
+            }
+
+            _lastAttackerId = attackerId;
+            _lastAttack = result;
+            return true;
         }
 
         return _match.TryDestroyBuilding(attackerId, targetId);
+    }
+
+    /// <summary>The selected unit's latest swing: a miss, a critical, or a normal hit.</summary>
+    private string LastBlow(Unit attacker)
+    {
+        if (_lastAttackerId != attacker.Id || _lastAttack is not AttackResult result)
+        {
+            return "";
+        }
+
+        if (result.Damage.Evaded)
+        {
+            return "  MISS";
+        }
+
+        return result.Damage.Critical
+            ? $"  CRIT {result.Damage.FinalDamage}"
+            : $"  HIT {result.Damage.FinalDamage}";
     }
 
     private void RefreshMovementOverlay()
@@ -521,9 +548,10 @@ public sealed class BattlefieldTestScene : IScene
                 FormatStat("ACC", stats.Base.Accuracy, stats.Bonus.Accuracy),
                 FormatStat("EVA", stats.Base.Evasion, stats.Bonus.Evasion),
                 FormatStat("CRT", stats.Base.Critical, stats.Bonus.Critical),
-                FormatStat("MOV", stats.Base.Movement, stats.Bonus.Movement)
+                FormatStat("MOV", stats.Base.Movement, stats.Bonus.Movement),
+                $"RNG {unit.Stats.MinimumRange}-{unit.Stats.Range}"
             ]);
-            return $"{position.Q},{position.R}  {unit.Name}  HP {stats.CurrentHp}/{stats.MaximumHp}  RAGE {combat.Rage}/{combat.RageCapacity}  MORALE {combat.Morale}{moraleState}\n{statsLine}\n{actions}";
+            return $"{position.Q},{position.R}  {unit.Name}  RANK {unit.Rank.ToString().ToUpperInvariant()}  HP {stats.CurrentHp}/{stats.MaximumHp}  RAGE {combat.Rage}/{combat.RageCapacity}  MORALE {combat.Morale}{moraleState}{LastBlow(unit)}\n{statsLine}\n{actions}";
         }
 
         return DescribeTile(position);

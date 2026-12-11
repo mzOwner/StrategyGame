@@ -36,7 +36,7 @@ public class VillageHomeTests
     {
         VillageHome home = VillageHome.Open(Path.Combine(AppContext.BaseDirectory, "Data"));
 
-        Assert.Equal("The building for that is not standing yet.", home.Recruit("infantry"));
+        Assert.Equal("The building for that is not standing yet.", home.Recruit("light-infantry"));
         Assert.Empty(home.Village!.UnitsAtHome);
     }
 

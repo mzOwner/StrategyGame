@@ -1,0 +1,15 @@
+{
+  "id": "scout-infantry",
+  "name": "Scout Infantry",
+  "class": "Infantry",
+  "maxHealth": 73,
+  "attack": 30,
+  "defense": 15,
+  "accuracy": 50,
+  "evasion": 38,
+  "critical": 50,
+  "movement": 70,
+  "minimumRange": 1,
+  "maximumRange": 1,
+  "growth": { "health": 0.1598, "attack": 0.1125, "defense": 0.1484, "accuracy": 0.1370, "evasion": 0.2135, "critical": 0.0262 }
+}

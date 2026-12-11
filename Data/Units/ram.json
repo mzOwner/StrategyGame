@@ -1,0 +1,15 @@
+{
+  "id": "ram",
+  "name": "Ram",
+  "class": "Siege",
+  "maxHealth": 225,
+  "attack": 24,
+  "defense": 33,
+  "accuracy": 50,
+  "evasion": 11,
+  "critical": 46,
+  "movement": 55,
+  "minimumRange": 1,
+  "maximumRange": 1,
+  "growth": { "health": 0.0957, "attack": 0.1293, "defense": 0.1015, "accuracy": 0.1275, "evasion": 0.2595, "critical": 0.0290 }
+}

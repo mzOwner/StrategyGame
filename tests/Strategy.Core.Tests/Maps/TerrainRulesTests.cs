@@ -132,8 +132,8 @@ public class TerrainRulesTests
         Assert.Equal(0, preview.Rage);
         Assert.Equal(20, attacker.Stats.Attack);
         Assert.Equal(100, attacker.Stats.Accuracy);
-        Assert.Equal(26, result.Damage.FinalDamage);
-        Assert.Equal(14, defender.Stats.Health);
+        Assert.True(result.Damage.FinalDamage is 18 or 30);
+        Assert.Equal(40 - result.Damage.FinalDamage, defender.Stats.Health);
     }
 
     [Fact]

@@ -28,8 +28,8 @@
     { "kind": "Supply", "owner": 1, "x": 10, "y": 5 }
   ],
   "deployments": [
-    { "unit": "infantry", "owner": 0, "x": 2, "y": 5 },
-    { "unit": "infantry", "owner": 0, "x": 3, "y": 5 },
-    { "unit": "cavalry", "owner": 1, "x": 9, "y": 4 }
+    { "unit": "light-infantry", "owner": 0, "x": 2, "y": 5 },
+    { "unit": "heavy-infantry", "owner": 0, "x": 3, "y": 5 },
+    { "unit": "light-cavalry", "owner": 1, "x": 9, "y": 4 }
   ]
 }

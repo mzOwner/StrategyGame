@@ -19,14 +19,7 @@ internal static class VillageLoader
         }
 
         (string path, VillageRecord record) = files[0];
-        VillageRules rules = ToRules(record, path);
-        foreach (RecruitOffer offer in rules.Recruits)
-        {
-            if (!units.ContainsKey(offer.UnitTypeId))
-            {
-                throw new InvalidDataException($"Village recruit '{offer.UnitTypeId}' is not a unit in '{path}'.");
-            }
-        }
+        VillageRules rules = ToRules(record, path, units);
 
         foreach (MarketItem offer in rules.MarketItems)
         {
@@ -39,7 +32,7 @@ internal static class VillageLoader
         return rules;
     }
 
-    private static VillageRules ToRules(VillageRecord record, string path)
+    private static VillageRules ToRules(VillageRecord record, string path, Dictionary<string, UnitTypeData> units)
     {
         if (record.Stocks is null || record.Stocks.Count == 0)
         {
@@ -119,7 +112,13 @@ internal static class VillageLoader
             var recruits = new List<RecruitOffer>(record.Recruits.Count);
             foreach (RecruitRecord recruit in record.Recruits)
             {
-                recruits.Add(new RecruitOffer(ContentIndex.RequireText(recruit.Unit, "recruit unit", path)));
+                string unitId = ContentIndex.RequireText(recruit.Unit, "recruit unit", path);
+                if (!units.TryGetValue(unitId, out UnitTypeData? unit))
+                {
+                    throw new InvalidDataException($"Village recruit '{unitId}' is not a unit in '{path}'.");
+                }
+
+                recruits.Add(new RecruitOffer(unitId, unitClassId: UnitClassIds.Of(unit.Class)));
             }
 
             var generals = new List<GeneralOffer>(record.Generals.Count);

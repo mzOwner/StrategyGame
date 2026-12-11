@@ -1,0 +1,15 @@
+{
+  "id": "spear-infantry",
+  "name": "Spearmen",
+  "class": "Infantry",
+  "maxHealth": 154,
+  "attack": 36,
+  "defense": 29,
+  "accuracy": 52,
+  "evasion": 30,
+  "critical": 48,
+  "movement": 65,
+  "minimumRange": 1,
+  "maximumRange": 1,
+  "growth": { "health": 0.1004, "attack": 0.0962, "defense": 0.0934, "accuracy": 0.1544, "evasion": 0.2009, "critical": 0.0275 }
+}

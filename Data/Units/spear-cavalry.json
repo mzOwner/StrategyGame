@@ -1,0 +1,15 @@
+{
+  "id": "spear-cavalry",
+  "name": "Spear Cavalry",
+  "class": "Cavalry",
+  "maxHealth": 89,
+  "attack": 34,
+  "defense": 14,
+  "accuracy": 51,
+  "evasion": 33,
+  "critical": 51,
+  "movement": 70,
+  "minimumRange": 1,
+  "maximumRange": 1,
+  "growth": { "health": 0.1506, "attack": 0.1004, "defense": 0.1542, "accuracy": 0.1481, "evasion": 0.1877, "critical": 0.0255 }
+}

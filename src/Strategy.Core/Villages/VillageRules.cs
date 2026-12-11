@@ -20,7 +20,7 @@ public sealed class VillageRules
     /// Creates the shared village rules and rejects a set that cannot run.
     /// Food pays for a building, the market, and training. A recruit's food price is not defined yet.
     /// One special stock, such as diamond, is produced by one structure and is not spent yet.
-    /// The rules name one headquarters, one command hall, and one gate. Each recruited unit type comes from one structure.
+    /// The rules name one headquarters, one command hall, and one gate. Each unit class comes from one structure.
     /// No starting building stands above the headquarters.
     /// </summary>
     public VillageRules(
@@ -252,7 +252,19 @@ public sealed class VillageRules
     public StructureDefinition? FindRecruiter(string unitTypeId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(unitTypeId);
-        return _recruiters.TryGetValue(unitTypeId, out StructureDefinition? structure) ? structure : null;
+        if (!_recruits.TryGetValue(unitTypeId, out RecruitOffer? offer))
+        {
+            return null;
+        }
+
+        return _recruiters.TryGetValue(offer.UnitClassId, out StructureDefinition? structure) ? structure : null;
+    }
+
+    /// <summary>Class id for this unit type. A type the village does not offer is its own class.</summary>
+    public string ClassOf(string unitTypeId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(unitTypeId);
+        return FindRecruit(unitTypeId)?.UnitClassId ?? unitTypeId;
     }
 
     /// <summary>The recruit offer for this unit type, or null when the village cannot recruit it.</summary>
@@ -380,14 +392,25 @@ public sealed class VillageRules
 
             if (structure.Role == StructureRole.Recruit)
             {
-                if (!_recruits.ContainsKey(structure.UnitTypeId!))
+                string unitClass = structure.UnitTypeId!;
+                bool offered = false;
+                foreach (RecruitOffer offer in Recruits)
                 {
-                    throw new InvalidDataException($"Structure '{structure.Id}' recruits '{structure.UnitTypeId}', which the village does not offer.");
+                    if (string.Equals(offer.UnitClassId, unitClass, StringComparison.Ordinal))
+                    {
+                        offered = true;
+                        break;
+                    }
                 }
 
-                if (!recruiters.TryAdd(structure.UnitTypeId!, structure))
+                if (!offered)
                 {
-                    throw new InvalidDataException($"Two structures recruit '{structure.UnitTypeId}'.");
+                    throw new InvalidDataException($"Structure '{structure.Id}' recruits '{unitClass}', which the village does not offer.");
+                }
+
+                if (!recruiters.TryAdd(unitClass, structure))
+                {
+                    throw new InvalidDataException($"Two structures recruit '{unitClass}'.");
                 }
             }
 
@@ -400,11 +423,10 @@ public sealed class VillageRules
 
         foreach (RecruitOffer offer in Recruits)
         {
-            if (!recruiters.ContainsKey(offer.UnitTypeId))
+            if (!recruiters.ContainsKey(offer.UnitClassId))
             {
                 throw new InvalidDataException($"No structure recruits '{offer.UnitTypeId}'.");
             }
-
         }
 
         foreach (GeneralOffer offer in Generals)

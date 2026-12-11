@@ -20,4 +20,24 @@ public static class MovementRules
 
         return Distance(from, to) <= range;
     }
+
+    /// <summary>
+    /// True when the hex distance from <paramref name="from"/> to <paramref name="to"/>
+    /// is from <paramref name="minimum"/> through <paramref name="maximum"/>.
+    /// </summary>
+    public static bool IsWithinRange(HexCoord from, HexCoord to, int minimum, int maximum)
+    {
+        if (minimum < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(minimum), minimum, "Range cannot be negative.");
+        }
+
+        if (maximum < minimum)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maximum), maximum, "Maximum range cannot be below the minimum.");
+        }
+
+        int distance = Distance(from, to);
+        return distance >= minimum && distance <= maximum;
+    }
 }

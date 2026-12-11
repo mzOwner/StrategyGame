@@ -1,0 +1,15 @@
+{
+  "id": "ballista",
+  "name": "Ballista",
+  "class": "Siege",
+  "maxHealth": 151,
+  "attack": 27,
+  "defense": 27,
+  "accuracy": 54,
+  "evasion": 16,
+  "critical": 49,
+  "movement": 65,
+  "minimumRange": 2,
+  "maximumRange": 2,
+  "growth": { "health": 0.0998, "attack": 0.1185, "defense": 0.0981, "accuracy": 0.1571, "evasion": 0.2119, "critical": 0.0310 }
+}

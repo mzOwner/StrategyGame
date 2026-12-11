@@ -5,7 +5,7 @@ namespace Strategy.Core.Units;
 /// <summary>
 /// Combat and movement attributes. Health changes during a match.
 /// Attack is the damage stat. Accuracy, evasion, critical, and mental are stored as integers
-/// and are not added into the damage or defense totals.
+/// and are not added into the attack or defense totals.
 /// </summary>
 public sealed class UnitStats
 {
@@ -23,7 +23,8 @@ public sealed class UnitStats
         int accuracy = 0,
         int evasion = 0,
         int critical = 0,
-        int mental = 0)
+        int mental = 0,
+        int minimumRange = 0)
     {
         if (maxHealth < 1 || maxHealth > RuleLimits.MaxHealth)
         {
@@ -34,10 +35,15 @@ public sealed class UnitStats
         RequireStat(defense, nameof(defense), "Defense");
         RequireStat(movement, nameof(movement), "Movement");
         RequireStat(range, nameof(range), "Range");
+        RequireStat(minimumRange, nameof(minimumRange), "Minimum range");
         RequireStat(accuracy, nameof(accuracy), "Accuracy");
         RequireStat(evasion, nameof(evasion), "Evasion");
         RequireStat(critical, nameof(critical), "Critical");
         RequireStat(mental, nameof(mental), "Mental");
+        if (minimumRange > range)
+        {
+            throw new ArgumentOutOfRangeException(nameof(minimumRange), minimumRange, "Minimum range cannot pass maximum range.");
+        }
 
         AttributeHealth = maxHealth;
         MaxHealth = maxHealth;
@@ -45,6 +51,7 @@ public sealed class UnitStats
         Attack = attack;
         Defense = defense;
         Movement = movement;
+        MinimumRange = minimumRange;
         Range = range;
         Accuracy = accuracy;
         Evasion = evasion;
@@ -73,19 +80,22 @@ public sealed class UnitStats
     /// <summary>Base damage prevented before equipment and effects.</summary>
     public int Defense { get; }
 
-    /// <summary>Movement points available on the unit's turn.</summary>
+    /// <summary>Movement points available on the unit's turn. Entering a tile spends that tile's cost.</summary>
     public int Movement { get; }
 
-    /// <summary>Attack reach in tiles. One reaches an adjacent tile.</summary>
+    /// <summary>Nearest hex an attack can reach. Zero includes the unit's own hex.</summary>
+    public int MinimumRange { get; }
+
+    /// <summary>Farthest hex an attack can reach. A shot lands only from <see cref="MinimumRange"/> through this value.</summary>
     public int Range { get; }
 
     /// <summary>Accuracy. Stored on its own and not folded into damage.</summary>
     public int Accuracy { get; }
 
-    /// <summary>Evasion. Stored on its own and not folded into defense.</summary>
+    /// <summary>Evasion. The chance to be hit weighs accuracy 3 against evasion 2, held from 5 through 95 percent. It is not part of the damage.</summary>
     public int Evasion { get; }
 
-    /// <summary>Critical. Stored on its own and not folded into damage.</summary>
+    /// <summary>Critical. The crit chance weighs the attacker 2 against the defender 3. A landed crit still adds the unweighted share of damage.</summary>
     public int Critical { get; }
 
     /// <summary>Mental. Zero on a unit. A value above zero belongs to a general.</summary>

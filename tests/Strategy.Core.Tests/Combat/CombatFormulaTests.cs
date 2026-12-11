@@ -28,29 +28,72 @@ public class CombatFormulaTests
     }
 
     [Fact]
-    public void Exchange_UsesDefenseThenEvasionThenCritical()
+    public void Exchange_UsesDefenseThenCriticalWhenTheAttackLands()
     {
         var attacker = new CombatProfile(Damage: 30, Defense: 0, Accuracy: 100, Evasion: 0, Critical: 100);
         var defender = new CombatProfile(Damage: 0, Defense: 10, Accuracy: 0, Evasion: 100, Critical: 0);
 
-        CombatExchange exchange = CombatFormulas.Exchange(attacker, defender, minimumDamage: 0);
+        CombatExchange crit = CombatFormulas.Exchange(attacker, defender, minimumDamage: 0, criticalRoll: 0);
+        CombatExchange normal = CombatFormulas.Exchange(attacker, defender, minimumDamage: 0, criticalRoll: 95);
 
-        Assert.Equal(30, exchange.IncomingDamage);
-        Assert.Equal(16, exchange.FinalDamage);
-        Assert.Equal(14, exchange.BlockedDamage);
+        Assert.Equal(30, crit.IncomingDamage);
+        Assert.Equal(37, crit.FinalDamage);
+        Assert.Equal(22, normal.FinalDamage);
+        Assert.Equal(95, CombatFormulas.CriticalPercent(100, 0));
+        Assert.Equal(40, CombatFormulas.CriticalPercent(40, 40));
+        Assert.Equal(13, CombatFormulas.CriticalBonus(30, 40, 40));
     }
 
     [Fact]
-    public void Exchange_PlacesOneDamageWhenDefenseOrEvasionWouldRemoveTheHit()
+    public void CriticalBonus_GrowsWithTheAttackerAndShrinksWithTheDefender()
+    {
+        Assert.Equal(0, CombatFormulas.CriticalBonus(20, attackerCritical: 0, defenderCritical: 40));
+        Assert.Equal(14, CombatFormulas.CriticalBonus(20, attackerCritical: 40, defenderCritical: 0));
+        Assert.Equal(9, CombatFormulas.CriticalBonus(20, attackerCritical: 40, defenderCritical: 40));
+        Assert.Equal(12, CombatFormulas.CriticalBonus(20, attackerCritical: 80, defenderCritical: 40));
+        Assert.Equal(6, CombatFormulas.CriticalBonus(20, attackerCritical: 40, defenderCritical: 80));
+        Assert.Equal(20, CombatFormulas.CriticalBonus(100, attackerCritical: 1, defenderCritical: 1000));
+        Assert.Equal(70, CombatFormulas.CriticalBonus(100, attackerCritical: 100, defenderCritical: 0));
+        Assert.Equal(100, CombatFormulas.CriticalDamagePercent(0, 40));
+        Assert.Equal(120, CombatFormulas.CriticalDamagePercent(1, 1000));
+        Assert.Equal(145, CombatFormulas.CriticalDamagePercent(40, 40));
+        Assert.Equal(160, CombatFormulas.CriticalDamagePercent(80, 40));
+        Assert.Equal(130, CombatFormulas.CriticalDamagePercent(40, 80));
+        Assert.Equal(170, CombatFormulas.CriticalDamagePercent(40, 0));
+    }
+
+    [Fact]
+    public void Exchange_HitChanceSquaresAccuracyAgainstEvasion()
+    {
+        var attacker = new CombatProfile(Damage: 30, Defense: 0, Accuracy: 40, Evasion: 0, Critical: 0);
+        var defender = new CombatProfile(Damage: 0, Defense: 0, Accuracy: 0, Evasion: 60, Critical: 0);
+
+        Assert.Equal(40, CombatFormulas.HitPercent(40, 60));
+        Assert.Equal(60, CombatFormulas.HitPercent(50, 50));
+        Assert.Equal(30, CombatFormulas.Exchange(attacker, defender, minimumDamage: 0, roll: 0).FinalDamage);
+        Assert.Equal(30, CombatFormulas.Exchange(attacker, defender, minimumDamage: 0, roll: 39).FinalDamage);
+        Assert.Equal(0, CombatFormulas.Exchange(attacker, defender, minimumDamage: 5, roll: 40).FinalDamage);
+        Assert.Equal(0, CombatFormulas.Exchange(attacker, defender, minimumDamage: 5, roll: 99).FinalDamage);
+        Assert.Equal(5, CombatFormulas.HitPercent(1, 1000));
+        Assert.Equal(95, CombatFormulas.HitPercent(1000, 1));
+        Assert.True(CombatFormulas.Lands(1, 1000, 0));
+        Assert.False(CombatFormulas.Lands(1, 1000, 5));
+        Assert.True(CombatFormulas.Lands(1000, 1, 94));
+        Assert.False(CombatFormulas.Lands(1000, 1, 95));
+        Assert.True(CombatFormulas.Lands(0, 0, 0));
+        Assert.True(CombatFormulas.Lands(0, 60, 0));
+        Assert.False(CombatFormulas.Lands(0, 60, 5));
+        Assert.True(CombatFormulas.Lands(40, 0, 0));
+    }
+
+    [Fact]
+    public void Exchange_PlacesOneDamageWhenDefenseRemovesTheHit()
     {
         var blocked = new CombatProfile(10, 0, 150, 0, 325);
         var wall = new CombatProfile(0, 40, 0, 0, 0);
-        var missed = new CombatProfile(8, 0, 0, 0, 0);
-        var dodger = new CombatProfile(0, 0, 0, 100, 0);
         var empty = new CombatProfile(0, 0, 100, 0, 0);
 
         Assert.Equal(1, CombatFormulas.Exchange(blocked, wall, minimumDamage: 5).FinalDamage);
-        Assert.Equal(1, CombatFormulas.Exchange(missed, dodger, minimumDamage: 0).FinalDamage);
         Assert.Equal(0, CombatFormulas.Exchange(empty, wall, minimumDamage: 1).FinalDamage);
     }
 
