@@ -1,6 +1,8 @@
+using Strategy.Content.Catalog;
+using Strategy.Content.Json;
 using Strategy.Core.Maps;
 
-namespace Strategy.Content;
+namespace Strategy.Content.Terrain;
 
 internal static class TerrainLoader
 {

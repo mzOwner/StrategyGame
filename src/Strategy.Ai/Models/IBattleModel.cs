@@ -1,4 +1,4 @@
-namespace Strategy.Ai;
+namespace Strategy.Ai.Models;
 
 /// <summary>A commander model. The text it returns is a proposed order, not a change to the match.</summary>
 public interface IBattleModel

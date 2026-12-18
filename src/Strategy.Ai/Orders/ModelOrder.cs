@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Strategy.Core.Entities;
 
-namespace Strategy.Ai;
+namespace Strategy.Ai.Orders;
 
 /// <summary>Reads one order from model text. Extra prose and a markdown fence are ignored.</summary>
 public static class ModelOrder

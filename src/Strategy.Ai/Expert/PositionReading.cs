@@ -1,4 +1,5 @@
 using Strategy.Ai;
+using Strategy.Ai.Plan;
 using Strategy.Core.Entities;
 using Strategy.Core.Sessions;
 using Strategy.Core.Units;

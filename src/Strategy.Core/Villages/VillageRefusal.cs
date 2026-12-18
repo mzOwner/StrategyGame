@@ -83,5 +83,11 @@ public enum VillageRefusal
     /// Infantry needs a barracks, cavalry a stable, archers archery, and siege weapons a siege workshop.
     /// Generals need the command hall.
     /// </summary>
-    NeedStructure
+    NeedStructure,
+
+    /// <summary>The recruiting house is standing, and it is below the level this unit type requires.</summary>
+    NeedLevel,
+
+    /// <summary>The unit's rank is not the rank this type starts at.</summary>
+    WrongRank
 }

@@ -1,7 +1,8 @@
+using Strategy.Ai.Orders;
 using Strategy.Core.Sessions;
 using Strategy.Core.Turns;
 
-namespace Strategy.Ai;
+namespace Strategy.Ai.Command;
 
 /// <summary>
 /// Picks the one order a side will issue next.

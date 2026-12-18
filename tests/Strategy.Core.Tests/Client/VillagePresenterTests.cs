@@ -48,6 +48,20 @@ public class VillagePresenterTests
         Assert.Contains("FOOD 10000", presenter.Screen.Hud, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Recruit_ShowsOnlyTheTypesTheHouseHasReached()
+    {
+        VillagePresenter presenter = Open();
+        presenter.Apply(new VillageInput(VillageInputKind.Select, "barracks"));
+        VillageAction build = Assert.Single(presenter.Screen.Actions, action => action.Label == "BUILD");
+        presenter.Apply(new VillageInput(VillageInputKind.Action, build.Id));
+        presenter.Apply(new VillageInput(VillageInputKind.Select, "barracks"));
+
+        Assert.Contains(presenter.Screen.Actions, action => action.Id == "recruit:light-infantry");
+        Assert.DoesNotContain(presenter.Screen.Actions, action => action.Id == "recruit:heavy-infantry");
+        Assert.DoesNotContain(presenter.Screen.Actions, action => action.Id == "recruit:warrior");
+    }
+
     private static VillagePresenter Open()
     {
         return new VillagePresenter(VillageHome.Open(Path.Combine(AppContext.BaseDirectory, "Data")));

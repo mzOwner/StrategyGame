@@ -1,7 +1,8 @@
+using Strategy.Content.Catalog;
 using Strategy.Core.Effects;
 using Strategy.Core.Stats;
 
-namespace Strategy.Content;
+namespace Strategy.Content.Effects;
 
 internal static class EffectReader
 {

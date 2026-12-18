@@ -1,9 +1,12 @@
+using Strategy.Content.Catalog;
+using Strategy.Content.Effects;
+using Strategy.Content.Json;
 using Strategy.Core.Actions;
 using Strategy.Core.Effects;
 using Strategy.Core.Skills;
 using Strategy.Core.Stats;
 
-namespace Strategy.Content;
+namespace Strategy.Content.Skills;
 
 internal static class SkillLoader
 {

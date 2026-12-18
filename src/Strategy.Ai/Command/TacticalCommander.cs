@@ -1,8 +1,9 @@
 using Strategy.Ai.Expert;
+using Strategy.Ai.Orders;
 using Strategy.Core.Sessions;
 using Strategy.Core.Turns;
 
-namespace Strategy.Ai;
+namespace Strategy.Ai.Command;
 
 /// <summary>
 /// Chooses one legal order for one owner on the side whose window is open.

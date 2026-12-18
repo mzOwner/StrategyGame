@@ -1,10 +1,13 @@
+using Strategy.Content.Catalog;
+using Strategy.Content.Effects;
+using Strategy.Content.Json;
 using Strategy.Core.Effects;
 using Strategy.Core.Items;
 using Strategy.Core.Rules;
 using Strategy.Core.Skills;
 using Strategy.Core.Units;
 
-namespace Strategy.Content;
+namespace Strategy.Content.Units;
 
 internal static class UnitLoader
 {

@@ -5,7 +5,7 @@ using Strategy.Core.Sessions;
 using Strategy.Core.Stats;
 using Strategy.Core.Units;
 
-namespace Strategy.Ai;
+namespace Strategy.Ai.Plan;
 
 /// <summary>The stance a side takes for this look at the battle.</summary>
 public enum BattleDoctrine

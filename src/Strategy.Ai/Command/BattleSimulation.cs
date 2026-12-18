@@ -1,7 +1,9 @@
+using Strategy.Ai.Debug;
+using Strategy.Ai.Orders;
 using Strategy.Core.Sessions;
 using Strategy.Core.Turns;
 
-namespace Strategy.Ai;
+namespace Strategy.Ai.Command;
 
 /// <summary>How far an automated battle ran before it ended or yielded to a player.</summary>
 public readonly record struct BattleOutcome(int Decisions, bool Completed, int ActivePlayer, TurnPhase Phase, bool Rejected);

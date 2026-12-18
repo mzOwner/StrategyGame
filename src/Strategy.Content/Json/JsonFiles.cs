@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Strategy.Content;
+namespace Strategy.Content.Json;
 
 internal static class JsonFiles
 {

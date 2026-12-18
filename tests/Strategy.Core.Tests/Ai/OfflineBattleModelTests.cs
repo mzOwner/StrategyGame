@@ -1,4 +1,7 @@
 using Strategy.Ai;
+using Strategy.Ai.Command;
+using Strategy.Ai.Models;
+using Strategy.Ai.Orders;
 using Strategy.Core.Entities;
 using Strategy.Core.Maps;
 using Strategy.Core.Sessions;

@@ -26,7 +26,8 @@ public sealed class StructureDefinition
         IReadOnlyList<GoodCost> cost,
         IReadOnlyList<int>? foodByLevel,
         IReadOnlyList<int>? yieldByLevel,
-        IReadOnlyList<int>? hitPointsByLevel = null)
+        IReadOnlyList<int>? hitPointsByLevel = null,
+        IReadOnlyList<int>? populationByLevel = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -55,6 +56,7 @@ public sealed class StructureDefinition
         FoodByLevel = CopyLevels(foodByLevel, maxLevel, VillageLimits.MaxPile, "Structure food");
         YieldByLevel = CopyLevels(yieldByLevel, maxLevel, VillageLimits.MaxYield, "Structure yield");
         HitPointsByLevel = CopyLevels(hitPointsByLevel, maxLevel, RuleLimits.MaxHealth, "Gate hit points");
+        PopulationByLevel = CopyLevels(populationByLevel, maxLevel, VillageLimits.MaxPopulation, "Headquarters population");
         if (FoodByLevel is not null && FoodByLevel[0] != Cost[0].Amount)
         {
             throw new ArgumentException("Level 1 food must match the structure cost.");
@@ -98,7 +100,8 @@ public sealed class StructureDefinition
     /// <summary>
     /// The headquarters. Its level is the cap for every other building and for population.
     /// Each level after the opening level spends two construction points.
-    /// Each level currently adds <paramref name="populationPerLevel"/> population. How that grows is not defined yet.
+    /// <paramref name="populationByLevel"/> is the population cap at each level.
+    /// Without that list, each level adds <paramref name="populationPerLevel"/>.
     /// </summary>
     public static StructureDefinition Headquarters(
         string id,
@@ -106,10 +109,31 @@ public sealed class StructureDefinition
         int populationPerLevel,
         int maxLevel,
         IReadOnlyList<GoodCost> cost,
-        IReadOnlyList<int>? foodByLevel = null)
+        IReadOnlyList<int>? foodByLevel = null,
+        IReadOnlyList<int>? populationByLevel = null)
     {
-        RequireAmount(populationPerLevel, VillageLimits.MaxCap, nameof(populationPerLevel), "Headquarters population");
-        return new StructureDefinition(id, name, StructureRole.Headquarters, null, 0, null, 0, 0, 0, populationPerLevel, maxLevel, cost, foodByLevel, null);
+        if (populationByLevel is null)
+        {
+            RequireAmount(populationPerLevel, VillageLimits.MaxCap, nameof(populationPerLevel), "Headquarters population");
+        }
+
+        return new StructureDefinition(
+            id,
+            name,
+            StructureRole.Headquarters,
+            null,
+            0,
+            null,
+            0,
+            0,
+            0,
+            populationPerLevel,
+            maxLevel,
+            cost,
+            foodByLevel,
+            null,
+            null,
+            populationByLevel);
     }
 
     /// <summary>The command hall. Each level makes room for <paramref name="generalsPerLevel"/> generals.</summary>
@@ -183,8 +207,11 @@ public sealed class StructureDefinition
     /// <summary>Village hit points at each gate level. Null multiplies <see cref="DefensePerLevel"/> by the level.</summary>
     public IReadOnlyList<int>? HitPointsByLevel { get; }
 
-    /// <summary>Population the headquarters provides per level. Zero on every other structure.</summary>
+    /// <summary>Population one headquarters level adds when this headquarters has no population list. Zero on every other structure.</summary>
     public int PopulationPerLevel { get; }
+
+    /// <summary>Population cap at each headquarters level. Null multiplies <see cref="PopulationPerLevel"/> by the level.</summary>
+    public IReadOnlyList<int>? PopulationByLevel { get; }
 
     /// <summary>
     /// Highest level this structure can reach. Content that omits it uses <see cref="VillageLimits.MaxBuildingLevel"/>.
@@ -237,6 +264,22 @@ public sealed class StructureDefinition
         }
 
         return RuleLimits.SaturatingMultiply(DefensePerLevel, level);
+    }
+
+    /// <summary>Population the headquarters can hold while it stands at <paramref name="level"/>.</summary>
+    public int PopulationAt(int level)
+    {
+        if (PopulationByLevel is not null)
+        {
+            return AmountAt(PopulationByLevel, level, PopulationByLevel[0]);
+        }
+
+        if (level < 1 || level > MaxLevel)
+        {
+            throw new ArgumentOutOfRangeException(nameof(level), level, $"Level must be from 1 through {MaxLevel}.");
+        }
+
+        return RuleLimits.SaturatingMultiply(PopulationPerLevel, level);
     }
 
     private static void RequireAmount(int value, int max, string name, string label)

@@ -1,6 +1,8 @@
+using Strategy.Content.Catalog;
+using Strategy.Content.Json;
 using Strategy.Core.Items;
 
-namespace Strategy.Content;
+namespace Strategy.Content.Items;
 
 internal static class ItemLoader
 {

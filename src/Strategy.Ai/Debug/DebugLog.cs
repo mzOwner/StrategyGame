@@ -1,4 +1,4 @@
-namespace Strategy.Ai;
+namespace Strategy.Ai.Debug;
 
 /// <summary>
 /// An in-memory debug log. Each entry is one numbered line.

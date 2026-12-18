@@ -1,4 +1,5 @@
 using Strategy.Client.Home;
+using Strategy.Core.Units;
 using Strategy.Core.Villages;
 
 namespace Strategy.Core.Tests.Client;
@@ -38,6 +39,21 @@ public class VillageHomeTests
 
         Assert.Equal("The building for that is not standing yet.", home.Recruit("light-infantry"));
         Assert.Empty(home.Village!.UnitsAtHome);
+    }
+
+    [Fact]
+    public void Recruit_StartsAtTheHousesRankAndHoldsLaterTypes()
+    {
+        VillageHome home = VillageHome.Open(Path.Combine(AppContext.BaseDirectory, "Data"));
+
+        Assert.Equal("Barracks is level 1.", home.Raise("barracks"));
+        Assert.Equal("Light Infantry joined the roster.", home.Recruit("light-infantry"));
+        Unit joined = Assert.Single(home.Village!.UnitsAtHome);
+        Assert.Equal(1, joined.Level);
+        Assert.Equal(UnitRank.Recruit, joined.Rank);
+        Assert.Equal("That building is not high enough for that unit.", home.Recruit("heavy-infantry"));
+        Assert.Equal("That building is not high enough for that unit.", home.Recruit("warrior"));
+        Assert.Single(home.Village.UnitsAtHome);
     }
 
     [Fact]

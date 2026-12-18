@@ -1,4 +1,5 @@
 using Strategy.Content;
+using Strategy.Content.Catalog;
 using Strategy.Core.Entities;
 using Strategy.Core.Items;
 using Strategy.Core.Units;
@@ -77,6 +78,8 @@ public sealed class VillageHome
             VillageRefusal.Duplicate => "That unit was listed twice.",
             VillageRefusal.SlotTaken => "That unit already has an item in that slot.",
             VillageRefusal.NeedStructure => "The building for that is not standing yet.",
+            VillageRefusal.NeedLevel => "That building is not high enough for that unit.",
+            VillageRefusal.WrongRank => "That unit does not start at its recruiting rank.",
             _ => "That could not be done."
         };
     }
@@ -108,7 +111,8 @@ public sealed class VillageHome
     {
         Village village = RequireVillage();
         ContentCatalog catalog = RequireCatalog();
-        Unit unit = catalog.CreateUnit(unitTypeId, Ids.Next(), village.OwnerId);
+        UnitRank rank = village.Rules.FindRecruit(unitTypeId)?.Rank ?? UnitRank.Recruit;
+        Unit unit = catalog.CreateUnit(unitTypeId, Ids.Next(), village.OwnerId, rank: rank);
         VillageResult result = village.TryRecruit(unit);
         return result.Accepted ? $"{unit.Name} joined the roster." : Describe(result);
     }

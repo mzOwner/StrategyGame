@@ -7,7 +7,7 @@ using Strategy.Core.Skills;
 using Strategy.Core.Stats;
 using Strategy.Core.Units;
 
-namespace Strategy.Content;
+namespace Strategy.Content.Catalog;
 
 internal sealed class EffectRecord
 {

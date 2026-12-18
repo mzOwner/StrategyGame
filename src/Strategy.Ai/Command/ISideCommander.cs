@@ -1,6 +1,7 @@
+using Strategy.Ai.Orders;
 using Strategy.Core.Sessions;
 
-namespace Strategy.Ai;
+namespace Strategy.Ai.Command;
 
 /// <summary>Chooses and issues one order for an owner on the active side.</summary>
 public interface ISideCommander

@@ -1,10 +1,13 @@
+using Strategy.Ai.Debug;
+using Strategy.Ai.Orders;
+using Strategy.Ai.Plan;
 using Strategy.Core.Buildings;
 using Strategy.Core.Entities;
 using Strategy.Core.Sessions;
 using Strategy.Core.Turns;
 using Strategy.Core.Units;
 
-namespace Strategy.Ai;
+namespace Strategy.Ai.Command;
 
 /// <summary>Writes one battle into a <see cref="DebugLog"/> so a fight can be read after it ends.</summary>
 public static class BattleLog

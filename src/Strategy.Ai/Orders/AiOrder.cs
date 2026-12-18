@@ -1,6 +1,6 @@
 using Strategy.Core.Entities;
 
-namespace Strategy.Ai;
+namespace Strategy.Ai.Orders;
 
 /// <summary>One decision the tactical commander can send to a match.</summary>
 public enum AiOrderKind

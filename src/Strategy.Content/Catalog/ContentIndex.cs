@@ -1,4 +1,4 @@
-namespace Strategy.Content;
+namespace Strategy.Content.Catalog;
 
 internal static class ContentIndex
 {

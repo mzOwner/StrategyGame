@@ -1,4 +1,4 @@
-namespace Strategy.Ai;
+namespace Strategy.Ai.Orders;
 
 /// <summary>
 /// The one choice that turns a ranked staff list into the order to play.

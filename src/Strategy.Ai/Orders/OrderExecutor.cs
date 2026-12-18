@@ -1,7 +1,7 @@
 using Strategy.Core.Entities;
 using Strategy.Core.Sessions;
 
-namespace Strategy.Ai;
+namespace Strategy.Ai.Orders;
 
 /// <summary>Sends one order to the match. The match still accepts or rejects it.</summary>
 internal static class OrderExecutor

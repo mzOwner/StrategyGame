@@ -112,6 +112,29 @@ public class VillageTests
     }
 
     [Fact]
+    public void Recruit_WaitsForTheHouseLevelAndTheStartingRank()
+    {
+        (Village village, EntityIdGenerator ids) = Open(recruitLevel: 2, recruitRank: UnitRank.Regular);
+        var early = new Unit(ids.Next(), "test", "Test", new UnitStats(40, 5, 1, 3, 1), 0, rank: UnitRank.Regular);
+
+        Assert.Equal(VillageRefusal.NeedLevel, village.TryRecruit(early).Refusal);
+        Assert.Empty(village.UnitsAtHome);
+
+        village.RaiseLevel();
+        village.RaiseLevel();
+        Assert.True(village.TryRaise("headquarters").Accepted);
+        village.RaiseLevel();
+        Assert.True(village.TryRaise("barracks").Accepted);
+
+        var recruit = new Unit(ids.Next(), "test", "Test", new UnitStats(40, 5, 1, 3, 1), 0);
+        Assert.Equal(VillageRefusal.WrongRank, village.TryRecruit(recruit).Refusal);
+        Assert.True(village.TryRecruit(early).Accepted);
+        Unit joined = Assert.Single(village.UnitsAtHome);
+        Assert.Equal(1, joined.Level);
+        Assert.Equal(UnitRank.Regular, joined.Rank);
+    }
+
+    [Fact]
     public void Training_PaysTheFoodForThatLevel()
     {
         (Village village, _) = Open();
@@ -581,7 +604,9 @@ public class VillageTests
         bool standingGate = true,
         bool standingMine = true,
         int populationPerLevel = 10,
-        int roomPerLevel = 1)
+        int roomPerLevel = 1,
+        int recruitLevel = 1,
+        UnitRank recruitRank = UnitRank.Recruit)
     {
         var ids = new EntityIdGenerator();
         VillageRules rules = Rules(
@@ -594,7 +619,9 @@ public class VillageTests
             standingGate: standingGate,
             standingMine: standingMine,
             populationPerLevel: populationPerLevel,
-            roomPerLevel: roomPerLevel);
+            roomPerLevel: roomPerLevel,
+            recruitLevel: recruitLevel,
+            recruitRank: recruitRank);
         var village = new Village(0, "Home", rules, ids, rules.StartingLevel);
         return (village, ids);
     }
@@ -625,7 +652,9 @@ public class VillageTests
         bool standingMine = true,
         bool sellDiamond = false,
         int populationPerLevel = 10,
-        int roomPerLevel = 1)
+        int roomPerLevel = 1,
+        int recruitLevel = 1,
+        UnitRank recruitRank = UnitRank.Recruit)
     {
         var market = new List<MarketStock>();
         if (sellDiamond)
@@ -699,7 +728,7 @@ public class VillageTests
             structures,
             starting,
             "ada",
-            [new RecruitOffer("test")],
+            [new RecruitOffer("test", level: recruitLevel, rank: recruitRank)],
             [new GeneralOffer("ada", "Ada", 12, [new GoodCost("food", generalCost)], generalLevel)],
             [new GoodCost("food", 1)],
             market,

@@ -1,10 +1,12 @@
 using System.Text.Json;
+using Strategy.Ai.Models;
+using Strategy.Ai.Orders;
 using Strategy.Core.Entities;
 using Strategy.Core.Sessions;
 using Strategy.Core.Turns;
 using Strategy.Core.Units;
 
-namespace Strategy.Ai;
+namespace Strategy.Ai.Command;
 
 /// <summary>
 /// Asks a commander model for the next order and falls back to <see cref="TacticalCommander"/> when the model

@@ -12,6 +12,7 @@ namespace Strategy.Core.Villages;
 /// buys stock and items, and marches a force into a battle.
 /// Infantry come from the barracks, cavalry from the stable, archers from archery, and siege weapons from the siege workshop.
 /// Every type in a class shares that building's room.
+/// Each type unlocks at its own level of that building, and a new recruit starts at that type's rank. The unit's own level stays 1.
 /// The farm produces food and the mine produces diamond. The command hall handles generals. The gate is the village hit points.
 /// The headquarters caps every other building: nothing can be raised above the headquarters level.
 /// The headquarters itself rises only when every other building is standing at its level.
@@ -179,7 +180,7 @@ public sealed class Village
 
     /// <summary>
     /// Population the headquarters can hold. Zero when the headquarters is not standing.
-    /// How this grows with the headquarters level is not defined yet.
+    /// The authored list is 14 at level 1 and 1,680 at level 15. A flat headquarters adds its population once per level.
     /// </summary>
     public int PopulationCap
     {
@@ -191,11 +192,11 @@ public sealed class Village
                 return 0;
             }
 
-            return RuleLimits.SaturatingMultiply(Rules.Headquarters.PopulationPerLevel, headquarters.Level);
+            return headquarters.Definition.PopulationAt(headquarters.Level);
         }
     }
 
-    /// <summary>Population used by units at home and units away. The amount each unit type and level takes is not defined yet.</summary>
+    /// <summary>Population used by units at home and units away. Each unit pays for its type, level, and rank.</summary>
     public int Population
     {
         get
@@ -254,7 +255,7 @@ public sealed class Village
 
     private int PopulationOf(Unit unit)
     {
-        return Rules.FindRecruit(unit.UnitTypeId)?.Population ?? 1;
+        return Rules.FindRecruit(unit.UnitTypeId)?.PopulationAt(unit.Level, unit.Rank) ?? 1;
     }
 
     /// <summary>How much of <paramref name="stockId"/> the village holds. An unknown stock is rejected.</summary>
@@ -322,9 +323,10 @@ public sealed class Village
 
     /// <summary>
     /// Adds <paramref name="unit"/> to the roster. The unit takes population from the headquarters.
-    /// The population for each unit type and level is not defined yet, so a recruit takes one.
+    /// The population is the offer's cost at this unit's level and rank.
     /// The unit's type must be offered by a standing structure: barracks, stable, archery, or siege workshop.
-    /// That structure's level is how many units of its class the village can keep.
+    /// That structure's level is how many units of its class the village can keep, and it must also reach the level that opens this type.
+    /// The unit's rank must be the rank that type starts at. Its own level stays whatever the caller built.
     /// The food price depends on the unit's level and its training quality, and that price is not defined yet, so recruiting does not spend food.
     /// </summary>
     public VillageResult TryRecruit(Unit unit)
@@ -361,9 +363,19 @@ public sealed class Village
             return Refuse(VillageRefusal.Unknown);
         }
 
-        if (Rules.FindRecruiter(unit.UnitTypeId) is not StructureDefinition recruiter || FindStructure(recruiter.Id) is null)
+        if (Rules.FindRecruiter(unit.UnitTypeId) is not StructureDefinition recruiter || FindStructure(recruiter.Id) is not VillageStructure house)
         {
             return Refuse(VillageRefusal.NeedStructure);
+        }
+
+        if (house.Level < offer.Level)
+        {
+            return Refuse(VillageRefusal.NeedLevel);
+        }
+
+        if (unit.Rank != offer.Rank)
+        {
+            return Refuse(VillageRefusal.WrongRank);
         }
 
         if (CountOf(unit.UnitTypeId) >= RoomFor(unit.UnitTypeId))
@@ -371,7 +383,7 @@ public sealed class Village
             return Refuse(VillageRefusal.RosterFull);
         }
 
-        if (RuleLimits.SaturatingAdd(Population, offer.Population) > PopulationCap)
+        if (RuleLimits.SaturatingAdd(Population, offer.PopulationAt(unit.Level, unit.Rank)) > PopulationCap)
         {
             return Refuse(VillageRefusal.NeedPopulation);
         }

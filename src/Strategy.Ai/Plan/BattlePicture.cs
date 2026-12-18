@@ -1,6 +1,6 @@
 using Strategy.Core.Entities;
 
-namespace Strategy.Ai;
+namespace Strategy.Ai.Plan;
 
 /// <summary>What one unit is for during this look at the battle.</summary>
 public enum BattleRole

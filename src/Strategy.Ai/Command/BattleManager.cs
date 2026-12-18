@@ -1,6 +1,8 @@
+using Strategy.Ai.Debug;
+using Strategy.Ai.Plan;
 using Strategy.Core.Sessions;
 
-namespace Strategy.Ai;
+namespace Strategy.Ai.Command;
 
 /// <summary>
 /// Runs one side, or every seated side, from the battle picture.

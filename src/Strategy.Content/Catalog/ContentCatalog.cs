@@ -1,4 +1,11 @@
 using System.Text.Json;
+using Strategy.Content.Items;
+using Strategy.Content.Maps;
+using Strategy.Content.Rules;
+using Strategy.Content.Skills;
+using Strategy.Content.Terrain;
+using Strategy.Content.Units;
+using Strategy.Content.Villages;
 using Strategy.Core.Effects;
 using Strategy.Core.Entities;
 using Strategy.Core.Items;
@@ -8,7 +15,7 @@ using Strategy.Core.Skills;
 using Strategy.Core.Units;
 using Strategy.Core.Villages;
 
-namespace Strategy.Content;
+namespace Strategy.Content.Catalog;
 
 /// <summary>
 /// Units, items, skills, maps, terrain, match rules, and the village loaded from the Data directory.
@@ -121,7 +128,7 @@ public sealed class ContentCatalog
     /// Creates a fresh unit at <paramref name="level"/> and <paramref name="rank"/>, including its skills and equipment.
     /// Health, attack, defense, accuracy, evasion, and critical grow from the level-1 base, then take the rank percent.
     /// The same percent applies at every level. Movement and attack range stay at the level-1 values.
-    /// Level is from 1 through 15. A new unit is <see cref="UnitRank.Recruit"/>.
+    /// Level is from 1 through 15. The default rank is <see cref="UnitRank.Recruit"/>. A village recruit uses the rank on its offer.
     /// </summary>
     public Unit CreateUnit(string unitTypeId, EntityId id, int ownerId, int level = 1, UnitRank rank = UnitRank.Recruit)
     {

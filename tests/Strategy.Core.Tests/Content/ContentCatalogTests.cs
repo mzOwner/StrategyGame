@@ -1,5 +1,7 @@
-using Strategy.Core.Buildings;
 using Strategy.Content;
+using Strategy.Content.Catalog;
+using Strategy.Content.Maps;
+using Strategy.Core.Buildings;
 using Strategy.Core.Entities;
 using Strategy.Core.Items;
 using Strategy.Core.Maps;
@@ -335,7 +337,8 @@ public class ContentCatalogTests
         Village village = catalog.CreateVillage(0, "Home", ids);
 
         Assert.Equal(1, village.Level);
-        Assert.Equal(1, village.PopulationCap);
+        Assert.Equal(14, village.PopulationCap);
+        Assert.Equal(1680, catalog.VillageRules.Headquarters.PopulationAt(15));
         Assert.Equal(100, catalog.VillageRules.ExperiencePerLevel);
         Assert.Equal(5, catalog.VillageRules.SkillDiamondCost(1));
         Assert.Equal(10, catalog.VillageRules.SkillDiamondCost(2));
@@ -404,7 +407,9 @@ public class ContentCatalogTests
 
         Unit infantry = catalog.CreateUnit("light-infantry", ids.Next(), 0);
         Assert.True(village.TryRecruit(infantry).Accepted);
-        Assert.Equal(VillageRefusal.RosterFull, village.TryRecruit(catalog.CreateUnit("heavy-infantry", ids.Next(), 0)).Refusal);
+        Assert.Equal(UnitRank.Recruit, infantry.Rank);
+        Assert.Equal(VillageRefusal.NeedLevel, village.TryRecruit(catalog.CreateUnit("heavy-infantry", ids.Next(), 0, rank: UnitRank.Regular)).Refusal);
+        Assert.Equal(VillageRefusal.RosterFull, village.TryRecruit(catalog.CreateUnit("light-infantry", ids.Next(), 0)).Refusal);
         Assert.True(village.TryAppoint(village.Generals[0], infantry).Accepted);
 
         village.RaiseLevel();
@@ -412,6 +417,57 @@ public class ContentCatalogTests
         int diamond = village.GetStock("diamond");
         village.Produce();
         Assert.Equal(diamond + 4, village.GetStock("diamond"));
+    }
+
+    [Fact]
+    public void Load_SampleData_UnlocksEachUnitAtItsHouseLevelAndRank()
+    {
+        ContentCatalog catalog = ContentCatalog.Load(Path.Combine(AppContext.BaseDirectory, "Data"));
+        (string Id, int Level, UnitRank Rank, int Population)[] recruits =
+        [
+            ("light-infantry", 1, UnitRank.Recruit, 56),
+            ("heavy-infantry", 2, UnitRank.Regular, 68),
+            ("spear-infantry", 4, UnitRank.Regular, 71),
+            ("axe-infantry", 5, UnitRank.Regular, 74),
+            ("supply-infantry", 6, UnitRank.Regular, 75),
+            ("scout-infantry", 8, UnitRank.Veteran, 86),
+            ("warrior", 10, UnitRank.Elite, 97),
+            ("light-archers", 1, UnitRank.Recruit, 57),
+            ("forest-archers", 3, UnitRank.Regular, 69),
+            ("naval-archers", 5, UnitRank.Regular, 73),
+            ("crossbowman", 7, UnitRank.Veteran, 84),
+            ("cavalry-archers", 10, UnitRank.Elite, 98),
+            ("female-warriors", 12, UnitRank.Elite, 101),
+            ("light-cavalry", 1, UnitRank.Recruit, 58),
+            ("axe-cavalry", 2, UnitRank.Recruit, 60),
+            ("heavy-cavalry", 4, UnitRank.Regular, 72),
+            ("spear-cavalry", 7, UnitRank.Veteran, 85),
+            ("tiger-cavalry", 9, UnitRank.Elite, 96),
+            ("secretary-cavalry", 11, UnitRank.Elite, 100),
+            ("ram", 1, UnitRank.Recruit, 59),
+            ("ballista", 3, UnitRank.Regular, 70),
+            ("catapult", 9, UnitRank.Veteran, 87),
+            ("dragon", 10, UnitRank.Elite, 99)
+        ];
+
+        Assert.Equal(recruits.Length, catalog.VillageRules.Recruits.Count);
+        foreach ((string id, int level, UnitRank rank, int population) in recruits)
+        {
+            RecruitOffer? offer = catalog.VillageRules.FindRecruit(id);
+            Assert.NotNull(offer);
+            Assert.Equal(level, offer.Level);
+            Assert.Equal(rank, offer.Rank);
+            Assert.Equal(population, offer.Population);
+            Assert.Equal(rank == UnitRank.Recruit ? 1 : 2, offer.PopulationAt(1, rank));
+            Assert.Equal(population, offer.PopulationAt(15, rank));
+        }
+
+        RecruitOffer light = catalog.VillageRules.FindRecruit("light-infantry")!;
+        Assert.Equal(1, light.PopulationAt(2, UnitRank.Recruit));
+        Assert.Equal(68, light.PopulationAt(15, UnitRank.Legend));
+        RecruitOffer female = catalog.VillageRules.FindRecruit("female-warriors")!;
+        Assert.Equal(3, female.PopulationAt(2, UnitRank.Elite));
+        Assert.Equal(101, female.PopulationAt(15, UnitRank.Elite));
     }
 
     [Fact]

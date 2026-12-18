@@ -1,7 +1,8 @@
 using System.Text.Json;
+using Strategy.Ai.Orders;
 using Strategy.Core.Entities;
 
-namespace Strategy.Ai;
+namespace Strategy.Ai.Models;
 
 /// <summary>
 /// Answers a battle briefing on this machine with <see cref="StaffChoice"/>, the same choice the tactical commander plays.

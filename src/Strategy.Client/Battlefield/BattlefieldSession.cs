@@ -1,5 +1,9 @@
 using Strategy.Ai;
+using Strategy.Ai.Command;
+using Strategy.Ai.Debug;
 using Strategy.Content;
+using Strategy.Content.Catalog;
+using Strategy.Content.Maps;
 using Strategy.Core.Buildings;
 using Strategy.Core.Entities;
 using Strategy.Core.Maps;

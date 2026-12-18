@@ -1,6 +1,6 @@
 using Strategy.Core.Buildings;
 
-namespace Strategy.Content;
+namespace Strategy.Content.Maps;
 
 /// <summary>One unit placed when a map battle starts. The type id comes from content, not from the client.</summary>
 public readonly record struct UnitDeployment(string UnitTypeId, int OwnerId, HexCoord Position);

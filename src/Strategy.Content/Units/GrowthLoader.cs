@@ -1,6 +1,8 @@
+using Strategy.Content.Catalog;
+using Strategy.Content.Json;
 using Strategy.Core.Units;
 
-namespace Strategy.Content;
+namespace Strategy.Content.Units;
 
 internal static class GrowthLoader
 {

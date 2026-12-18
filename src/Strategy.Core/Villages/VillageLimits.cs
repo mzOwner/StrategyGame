@@ -15,6 +15,9 @@ public static class VillageLimits
     /// <summary>Roster size or general count one village ruleset may allow.</summary>
     public const int MaxCap = 999;
 
+    /// <summary>Population one headquarters level may hold.</summary>
+    public const int MaxPopulation = 9999;
+
     /// <summary>Food price of one market offer.</summary>
     public const int MaxPrice = 99999;
 

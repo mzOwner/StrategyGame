@@ -2,7 +2,7 @@ using Strategy.Core.Rules;
 using Strategy.Core.Sessions;
 using Strategy.Core.Units;
 
-namespace Strategy.Ai;
+namespace Strategy.Ai.Plan;
 
 /// <summary>
 /// One pass over the match for a single decision.

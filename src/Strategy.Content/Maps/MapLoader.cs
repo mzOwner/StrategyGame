@@ -1,8 +1,11 @@
+using Strategy.Content.Catalog;
+using Strategy.Content.Json;
+using Strategy.Content.Units;
 using Strategy.Core.Buildings;
 using Strategy.Core.Maps;
 using Strategy.Core.Rules;
 
-namespace Strategy.Content;
+namespace Strategy.Content.Maps;
 
 internal static class MapLoader
 {

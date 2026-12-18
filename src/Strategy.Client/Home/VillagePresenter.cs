@@ -1,4 +1,5 @@
 using Strategy.Content;
+using Strategy.Content.Catalog;
 using Strategy.Core.Entities;
 using Strategy.Core.Items;
 using Strategy.Core.Units;
@@ -287,9 +288,10 @@ public sealed class VillagePresenter : IVillageBoard
         bool standing = Standing(village, id);
         if (standing && definition.UnitTypeId is string unitClass && _home.Catalog is ContentCatalog catalog)
         {
+            int houseLevel = Level(village, id);
             foreach (RecruitOffer offer in village.Rules.Recruits)
             {
-                if (!string.Equals(offer.UnitClassId, unitClass, StringComparison.Ordinal))
+                if (!string.Equals(offer.UnitClassId, unitClass, StringComparison.Ordinal) || houseLevel < offer.Level)
                 {
                     continue;
                 }

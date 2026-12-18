@@ -1,4 +1,7 @@
 using Strategy.Ai;
+using Strategy.Ai.Command;
+using Strategy.Ai.Orders;
+using Strategy.Ai.Plan;
 using Strategy.Core.Buildings;
 using Strategy.Core.Entities;
 using Strategy.Core.Maps;

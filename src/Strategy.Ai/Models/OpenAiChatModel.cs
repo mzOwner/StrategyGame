@@ -4,7 +4,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 
-namespace Strategy.Ai;
+namespace Strategy.Ai.Models;
 
 /// <summary>
 /// Calls a chat model that speaks the OpenAI chat-completions protocol.

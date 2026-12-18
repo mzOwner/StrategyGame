@@ -1,4 +1,6 @@
 using Strategy.Ai;
+using Strategy.Ai.Orders;
+using Strategy.Ai.Plan;
 using Strategy.Core.Sessions;
 using Strategy.Core.Turns;
 using Strategy.Core.Units;

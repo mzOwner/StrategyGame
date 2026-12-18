@@ -1,12 +1,14 @@
 using System.Text.Json;
 using Strategy.Ai.Expert;
+using Strategy.Ai.Orders;
+using Strategy.Ai.Plan;
 using Strategy.Core.Buildings;
 using Strategy.Core.Combat;
 using Strategy.Core.Sessions;
 using Strategy.Core.Turns;
 using Strategy.Core.Units;
 
-namespace Strategy.Ai;
+namespace Strategy.Ai.Command;
 
 /// <summary>
 /// The text a commander model reads before it proposes one order.

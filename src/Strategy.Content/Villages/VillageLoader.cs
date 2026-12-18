@@ -1,8 +1,11 @@
+using Strategy.Content.Catalog;
+using Strategy.Content.Json;
+using Strategy.Content.Units;
 using Strategy.Core.Items;
 using Strategy.Core.Units;
 using Strategy.Core.Villages;
 
-namespace Strategy.Content;
+namespace Strategy.Content.Villages;
 
 internal static class VillageLoader
 {
@@ -95,7 +98,14 @@ internal static class VillageLoader
                 {
                     StructureRole.Produce => StructureDefinition.Produce(id, name, ContentIndex.RequireText(structure.Good ?? string.Empty, "structure good", path), yield, maxLevel, cost, foodByLevel, structure.Yields),
                     StructureRole.Recruit => StructureDefinition.Recruit(id, name, ContentIndex.RequireText(structure.Unit ?? string.Empty, "structure unit", path), structure.Room, maxLevel, cost, foodByLevel),
-                    StructureRole.Headquarters => StructureDefinition.Headquarters(id, name, structure.Population, maxLevel, cost, foodByLevel),
+                    StructureRole.Headquarters => StructureDefinition.Headquarters(
+                        id,
+                        name,
+                        structure.PopulationLevels is { Length: > 0 } ? structure.PopulationLevels[0] : structure.Population,
+                        maxLevel,
+                        cost,
+                        foodByLevel,
+                        structure.PopulationLevels),
                     StructureRole.CommandHall => StructureDefinition.CommandHall(id, name, structure.Generals, maxLevel, cost, foodByLevel),
                     StructureRole.Gate => StructureDefinition.Gate(
                         id,
@@ -118,7 +128,29 @@ internal static class VillageLoader
                     throw new InvalidDataException($"Village recruit '{unitId}' is not a unit in '{path}'.");
                 }
 
-                recruits.Add(new RecruitOffer(unitId, unitClassId: UnitClassIds.Of(unit.Class)));
+                if (recruit.Level < 1 || recruit.Level > VillageLimits.MaxBuildingLevel)
+                {
+                    throw new InvalidDataException(
+                        $"Village recruit '{unitId}' level must be from 1 through {VillageLimits.MaxBuildingLevel} in '{path}'.");
+                }
+
+                if (!Enum.IsDefined((UnitRank)recruit.Rank))
+                {
+                    throw new InvalidDataException($"Village recruit '{unitId}' rank must be from 1 through 7 in '{path}'.");
+                }
+
+                if (recruit.Population < 1 || recruit.Population > VillageLimits.MaxCap)
+                {
+                    throw new InvalidDataException(
+                        $"Village recruit '{unitId}' population must be from 1 through {VillageLimits.MaxCap} in '{path}'.");
+                }
+
+                recruits.Add(new RecruitOffer(
+                    unitId,
+                    recruit.Population,
+                    UnitClassIds.Of(unit.Class),
+                    recruit.Level,
+                    (UnitRank)recruit.Rank));
             }
 
             var generals = new List<GeneralOffer>(record.Generals.Count);
@@ -273,6 +305,8 @@ internal sealed class StructureRecord
 
     public int Population { get; init; }
 
+    public int[]? PopulationLevels { get; init; }
+
     public int Defense { get; init; }
 
     public int[]? HitPoints { get; init; }
@@ -289,6 +323,12 @@ internal sealed class StructureRecord
 internal sealed class RecruitRecord
 {
     public string Unit { get; init; } = string.Empty;
+
+    public int Level { get; init; }
+
+    public int Rank { get; init; }
+
+    public int Population { get; init; }
 }
 
 internal sealed class GeneralRecord

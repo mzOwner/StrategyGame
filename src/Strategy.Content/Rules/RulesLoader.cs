@@ -1,6 +1,7 @@
+using Strategy.Content.Json;
 using Strategy.Core.Rules;
 
-namespace Strategy.Content;
+namespace Strategy.Content.Rules;
 
 internal static class RulesLoader
 {

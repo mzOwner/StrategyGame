@@ -3,7 +3,7 @@ using Strategy.Core.Entities;
 using Strategy.Core.Sessions;
 using Strategy.Core.Units;
 
-namespace Strategy.Ai;
+namespace Strategy.Ai.Plan;
 
 /// <summary>
 /// Reads one side of a battle and assigns every unit a job.
